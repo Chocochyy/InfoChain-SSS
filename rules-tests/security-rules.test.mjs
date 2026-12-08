@@ -502,6 +502,54 @@ async function main() {
     }));
   });
 
+  await runCase('H5-5', 'H5: Cloudinary report media URL allows own cloud+UID+infoId and DENIES foreign cloud/UID/infoId', async () => {
+    await assertFails(setDoc(doc(aliceDb, 'infos', 'info_cld_bad_cloud'), {
+      ...validInfoPayload('info_cld_bad_cloud', ALICE),
+      mediaUrl: `https://res.cloudinary.com/evilcloud/image/upload/v1796707009/infochain/updates/${ALICE.uid}/info_cld_bad_cloud/photo_12345.jpg`,
+    }));
+    await assertFails(setDoc(doc(bobDb, 'infos', 'info_cld_cross_uid'), {
+      ...validInfoPayload('info_cld_cross_uid', BOB),
+      mediaUrl: `https://res.cloudinary.com/q1yj0iqg/image/upload/v1796707009/infochain/updates/${ALICE.uid}/info_cld_cross_uid/photo_12345.jpg`,
+    }));
+    await assertFails(setDoc(doc(aliceDb, 'infos', 'info_cld_wrong_info'), {
+      ...validInfoPayload('info_cld_wrong_info', ALICE),
+      mediaUrl: `https://res.cloudinary.com/q1yj0iqg/image/upload/v1796707009/infochain/updates/${ALICE.uid}/other_info/photo_12345.jpg`,
+    }));
+    await assertSucceeds(setDoc(doc(aliceDb, 'infos', 'info_cld_ok'), {
+      ...validInfoPayload('info_cld_ok', ALICE),
+      mediaUrl: `https://res.cloudinary.com/q1yj0iqg/image/upload/v1796707009/infochain/updates/${ALICE.uid}/info_cld_ok/photo_12345.jpg`,
+      videoUrl: `https://res.cloudinary.com/q1yj0iqg/video/upload/v1796707009/infochain/updates/${ALICE.uid}/info_cld_ok/video_12346.mp4`,
+      audioUrl: `https://res.cloudinary.com/q1yj0iqg/video/upload/v1796707009/infochain/updates/${ALICE.uid}/info_cld_ok/audio_12347.m4a`,
+    }));
+  });
+
+  await runCase('H5-6', 'H5: Cloudinary avatar URL allows own cloud+UID and DENIES foreign cloud/UID', async () => {
+    await assertFails(setDoc(doc(bobDb, 'users', BOB.key), {
+      userKey: BOB.key,
+      uid: BOB.uid,
+      name: 'Bob',
+      avatarUrl: `https://res.cloudinary.com/evilcloud/image/upload/v1796707009/infochain/avatars/${BOB.uid}/profile_12345.jpg`,
+      updatedAt: Date.now(),
+      serverUpdatedAt: serverTimestamp(),
+    }));
+    await assertFails(setDoc(doc(bobDb, 'users', BOB.key), {
+      userKey: BOB.key,
+      uid: BOB.uid,
+      name: 'Bob',
+      avatarUrl: `https://res.cloudinary.com/q1yj0iqg/image/upload/v1796707009/infochain/avatars/${ALICE.uid}/profile_12345.jpg`,
+      updatedAt: Date.now(),
+      serverUpdatedAt: serverTimestamp(),
+    }));
+    await assertSucceeds(setDoc(doc(bobDb, 'users', BOB.key), {
+      userKey: BOB.key,
+      uid: BOB.uid,
+      name: 'Bob',
+      avatarUrl: `https://res.cloudinary.com/q1yj0iqg/image/upload/v1796707009/infochain/avatars/${BOB.uid}/profile_12345.jpg`,
+      updatedAt: Date.now(),
+      serverUpdatedAt: serverTimestamp(),
+    }));
+  });
+
   // --- SECTION 4: REPAIRED REPLY SECURITY (Closing S6 & T6f!) ---
   await runCase('R1-LEGACY', 'Legacy embedded infos.replies client write is now DENIED', async () => {
     await assertFails(updateDoc(doc(bobDb, 'infos', 'info_seed'), {

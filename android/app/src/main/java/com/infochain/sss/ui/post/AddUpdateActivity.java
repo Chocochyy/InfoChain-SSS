@@ -544,6 +544,7 @@ public class AddUpdateActivity extends AppCompatActivity {
             if (activeUploadTask != null && activeUploadTask.isInProgress()) {
                 activeUploadTask.cancel();
             }
+            store.getStorageRepo().cancelActiveUpload();
             activeUploadTask = null;
             btnSubmit.setEnabled(true);
             btnSubmit.setText("Retry upload");
@@ -771,6 +772,7 @@ public class AddUpdateActivity extends AppCompatActivity {
         if (activeUploadTask != null && activeUploadTask.isInProgress()) {
             activeUploadTask.cancel();
         }
+        store.getStorageRepo().cancelActiveUpload();
         stopAudioRecorderSafely();
         cleanupAbandonedDraftUploads();
         cleanupTempCacheFiles();

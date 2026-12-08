@@ -49,8 +49,8 @@ service cloud.firestore {
       return request.auth.uid is string && request.auth.uid.matches('^[A-Za-z0-9_-]{1,128}$');
     }
 
-    // H5: Bind report media URLs strictly to approved Firebase Storage buckets AND
-    // the authenticated author's own UID/infoId path (updates/{uid}/{infoId}/...).
+    // H5: Bind report media URLs strictly to approved Firebase Storage buckets OR
+    // the project's Cloudinary cloud (q1yj0iqg), scoped to the author's own UID/infoId path.
     function validOwnedReportMediaUrl(val, infoId) {
       return val == null
         || val == ''
@@ -59,11 +59,14 @@ service cloud.firestore {
           && val.size() <= 2048
           && validSafeId(infoId)
           && validSafeUid()
-          && val.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/(infochain-d7ec7\\.firebasestorage\\.app|demo-infochain-sss\\.appspot\\.com)/o/updates%2F' + request.auth.uid + '%2F' + infoId + '%2F(photo|video|audio)[-_][0-9]+\\.(jpg|jpeg|png|webp|mp4|mov|webm|m4a|aac|mp3)(\\?.*)?$')
+          && (
+            val.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/(infochain-d7ec7\\.firebasestorage\\.app|demo-infochain-sss\\.appspot\\.com)/o/updates%2F' + request.auth.uid + '%2F' + infoId + '%2F(photo|video|audio)[-_][0-9]+\\.(jpg|jpeg|png|webp|mp4|mov|webm|m4a|aac|mp3)(\\?.*)?$')
+            || val.matches('^https://res\\.cloudinary\\.com/q1yj0iqg/(image|video)/upload/v[0-9]+/infochain/updates/' + request.auth.uid + '/' + infoId + '/(photo|video|audio)[-_][0-9]+\\.(jpg|jpeg|png|webp|mp4|mov|webm|m4a|aac|mp3)$')
+          )
         );
     }
 
-    // H5: Bind avatar URLs strictly to the user's own Firebase Storage avatar path
+    // H5: Bind avatar URLs strictly to the user's own Firebase Storage / Cloudinary avatar path
     // OR Google Sign-In profile photo hosts (*.googleusercontent.com).
     function validOwnedAvatarUrl(val) {
       return val == null
@@ -74,7 +77,10 @@ service cloud.firestore {
           && (
             (
               validSafeUid()
-              && val.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/(infochain-d7ec7\\.firebasestorage\\.app|demo-infochain-sss\\.appspot\\.com)/o/avatars%2F' + request.auth.uid + '%2Fprofile\\.(jpg|jpeg|png|webp)(\\?.*)?$')
+              && (
+                val.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/(infochain-d7ec7\\.firebasestorage\\.app|demo-infochain-sss\\.appspot\\.com)/o/avatars%2F' + request.auth.uid + '%2Fprofile\\.(jpg|jpeg|png|webp)(\\?.*)?$')
+                || val.matches('^https://res\\.cloudinary\\.com/q1yj0iqg/image/upload/v[0-9]+/infochain/avatars/' + request.auth.uid + '/profile(_[0-9]+)?\\.(jpg|jpeg|png|webp)$')
+              )
             )
             || val.matches('^https://[a-z0-9-]+\\.googleusercontent\\.com/.*')
           )
