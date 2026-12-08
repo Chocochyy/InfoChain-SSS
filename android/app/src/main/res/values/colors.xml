@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- InfoChain-SSS Original Blue Brand Identity (matching globals.css) -->
+    <color name="navy">#0B1730</color>
+    <color name="navy_2">#12213E</color>
+    <color name="navy_hero_mid">#162C56</color>
+    <color name="navy_hero_end">#1E3A8A</color>
+    <color name="navy_surface_glass">#1AFFFFFF</color>
+    <color name="navy_stroke_glass">#2EFFFFFF</color>
+    <color name="navy_text_muted">#93A4BE</color>
+
+    <color name="blue">#2563EB</color>
+    <color name="blue_2">#1D4ED8</color>
+    <color name="blue_accent">#3B82F6</color>
+    <color name="blue_soft">#EAF1FF</color>
+    <color name="pale">#EFF6FF</color>
+    <color name="blue_tint">#DBEAFE</color>
+    <color name="blue_border">#BFDBFE</color>
+    <color name="blue_border_active">#93C5FD</color>
+
+    <!-- Legacy resource aliases mapped strictly to InfoChain-SSS Blue -->
+    <color name="green_primary">#2563EB</color>
+    <color name="green_dark">#1D4ED8</color>
+    <color name="green_deep">#0B1730</color>
+    <color name="green_mid">#162C56</color>
+    <color name="green_accent">#3B82F6</color>
+    <color name="green_soft">#EFF6FF</color>
+    <color name="green_tint">#DBEAFE</color>
+    <color name="green_border">#BFDBFE</color>
+
+    <!-- Neutral Light Surfaces & Typography -->
+    <color name="bg">#F5F7FB</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_subtle">#F8FAFC</color>
+    <color name="white">#FFFFFF</color>
+    <color name="ink">#0F172A</color>
+    <color name="ink_secondary">#334155</color>
+    <color name="ink_body">#475569</color>
+    <color name="muted">#64748B</color>
+    <color name="muted_2">#94A3B8</color>
+    <color name="line">#E5EAF2</color>
+    <color name="line_2">#EEF2F8</color>
+    <color name="slate_pill">#F1F5F9</color>
+    <color name="sub_tab_track">#E9EEF6</color>
+
+    <!-- Semantic Status & Badge Colors -->
+    <color name="author_bg">#EEF2FF</color>
+    <color name="author_text">#3730A3</color>
+    <color name="helpful_bg">#ECFDF5</color>
+    <color name="helpful_border">#86EFAC</color>
+    <color name="live_pill_bg">#1F22C55E</color>
+    <color name="live_pill_stroke">#4722C55E</color>
+    <color name="live_pill_text">#86EFAC</color>
+    <color name="coral">#F43F5E</color>
+    <color name="coral_text">#9F1239</color>
+    <color name="coral_bg">#FFF1F2</color>
+    <color name="coral_border">#FECDD3</color>
+    <color name="green">#15803D</color>
+    <color name="green_live">#22C55E</color>
+    <color name="green_bg">#DCFCE7</color>
+    <color name="amber">#B45309</color>
+    <color name="amber_bg">#FEF3C7</color>
+    <color name="amber_text_dark">#78350F</color>
+
+    <!-- Podium Medal Tones -->
+    <color name="gold_top">#FFFBEB</color>
+    <color name="gold_border">#FCD34D</color>
+    <color name="gold_pill_bg">#FEF3C7</color>
+    <color name="gold_pill_text">#92400E</color>
+    <color name="silver_top">#F8FAFC</color>
+    <color name="silver_border">#CBD5E1</color>
+    <color name="silver_pill_bg">#E2E8F0</color>
+    <color name="silver_pill_text">#334155</color>
+    <color name="bronze_top">#FFF7ED</color>
+    <color name="bronze_border">#FDBA74</color>
+    <color name="bronze_pill_bg">#FFEDD5</color>
+    <color name="bronze_pill_text">#9A3412</color>
+</resources>

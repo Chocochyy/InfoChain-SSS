@@ -1,0 +1,207 @@
+!  emulators: You are not currently authenticated so some features may not work correctly. Please run firebase login to authenticate the CLI.
+i  emulators: Starting emulators: firestore, storage
+i  emulators: Detected demo project ID "demo-infochain-sss", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  firestore: Firestore Emulator logging to firestore-debug.log
++  firestore: Firestore Emulator UI websocket is running on 9150.
+i  Running script: node rules-tests/security-rules.test.mjs
+[PASS] A1: Unauthenticated read on infos is DENIED
+[PASS] A2: Unverified email user read on infos is DENIED
+firebase.cmd : [2026-12-08T02:08:41.514Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 
+0x75ecec36 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+At line:1 char:283
++ ... ue; $out = (& .\rules-tests\node_modules\.bin\firebase.cmd emulators: ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([2026-12-08T02:...ISSION_DENIED: :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+false for 'create' @ L281, false for 'create' @ L395, false for 'update' @ L283, false for 'update' @ L395
+[PASS] A3: Unverified email user write on infos is DENIED
+[PASS] A4: Verified email user read on infos is ALLOWED
+[PASS] A5: Google Sign-In OAuth user read on infos is ALLOWED
+[PASS] U1: Verified user can create/update own user profile
+[PASS] U2: Verified user can read another user permitted public profile
+[2026-12-08T02:08:42.314Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec3a erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L153, false for 'create' @ L395, false for 'update' @ L157, false for 'update' @ L395
+[PASS] U3: User cannot overwrite another user profile
+[2026-12-08T02:08:42.361Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec39 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L153, false for 'create' @ L395, false for 'update' @ L157, false for 'update' @ L395
+[PASS] U4: User cannot inject privileged trustScore/totalPoints fields into users doc
+[2026-12-08T02:08:42.441Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec3b erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L174, false for 'create' @ L395, false for 'update' @ L174, false for 'update' @ L395
+[PASS] U5: Verified user can read userStats, but client write to userStats is DENIED
+[2026-12-08T02:08:42.615Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec3c erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L153:24 for 'create' @ L153, false for 'create' @ L395, evaluation error at L157:24 for 'update' @ 
+L157, false for 'update' @ L395, false for 'update' @ L157, false for 'update' @ L395
+[PASS] U6: Google Sign-In user can save lh3.googleusercontent.com avatarUrl; arbitrary third-party URL DENIED
+[2026-12-08T02:08:42.868Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec3d erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L153:24 for 'create' @ L153, false for 'create' @ L395, evaluation error at L157:24 for 'update' @ 
+L157, false for 'update' @ L395, false for 'create' @ L153, false for 'create' @ L395
+[PASS] M5-1: M5: Public profile creation containing email field is DENIED
+[2026-12-08T02:08:43.244Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec3e erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L157:24 for 'update' @ L157, false for 'update' @ L395, false for 'update' @ L157, false for 'updat
+e' @ L395
+[2026-12-08T02:08:43.422Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec40 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L157:24 for 'update' @ L157, false for 'update' @ L395, false for 'update' @ L157, false for 'updat
+e' @ L395
+[PASS] M5-2: M5: Public profile update adding email field is DENIED; scrubbing legacy email via deleteField ALLOWED
+[PASS] I1: Verified user creates valid report with own identity
+[2026-12-08T02:08:43.611Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec43 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L281:24 for 'create' @ L281, false for 'create' @ L395, evaluation error at L283:24 for 'update' @ 
+L283, false for 'update' @ L395, false for 'create' @ L281, false for 'create' @ L395
+[PASS] I2: Forged authorUid/authorKey on report create is DENIED
+[PASS] I3: Author can edit own report content and mark IN_PROGRESS
+[2026-12-08T02:08:43.931Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec42 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[PASS] I4: Author CANNOT self-forge verified=true or OFFICIAL_VERIFIED resolution
+[2026-12-08T02:08:44.194Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec44 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[2026-12-08T02:08:44.530Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec45 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L290:24 for 'delete' @ L290, false for 'delete' @ L395, false for 'delete' @ L290, false for 'delet
+e' @ L395
+[PASS] I5: Another user CANNOT edit or delete Alice report
+[2026-12-08T02:08:44.643Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec46 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[2026-12-08T02:08:44.840Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec47 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[PASS] I6: Peer Bob can confirm Alice report (confirmedBy) ONCE; duplicate or self-confirm DENIED
+[PASS] I7: Peer Bob can toggle likes, helpfulBy, invalidFlags, and confirm resolution
+[PASS] I8: Author can delete own report
+[2026-12-08T02:08:45.956Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec49 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[2026-12-08T02:08:46.032Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec4a erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[2026-12-08T02:08:46.111Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec4b erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[PASS] H1-1: H1: Author CANNOT revive INVALID report to OPEN, IN_PROGRESS, or RESOLVED
+[2026-12-08T02:08:46.241Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec4c erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[2026-12-08T02:08:46.381Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec4d erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[2026-12-08T02:08:46.583Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec4e erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[PASS] H1-2: H1: Author CANNOT downgrade CONFIRMED or RESOLVED reports back to OPEN
+[2026-12-08T02:08:47.360Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec4f erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L281:24 for 'create' @ L281, false for 'create' @ L395, evaluation error at L283:24 for 'update' @ 
+L283, false for 'update' @ L395, false for 'create' @ L281, false for 'create' @ L395
+[2026-12-08T02:08:47.546Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec50 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[PASS] H1-3: H1: Invalid legacy status field value is DENIED on create and update
+[2026-12-08T02:08:47.870Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec51 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L281:24 for 'create' @ L281, false for 'create' @ L395, evaluation error at L283:24 for 'update' @ 
+L283, false for 'update' @ L395, false for 'create' @ L281, false for 'create' @ L395
+[PASS] H5-1: H5: External Firebase Storage bucket URL on report is DENIED
+[2026-12-08T02:08:48.152Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec48 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L281:24 for 'create' @ L281, false for 'create' @ L395, evaluation error at L283:24 for 'update' @ 
+L283, false for 'update' @ L395, false for 'create' @ L281, false for 'create' @ L395
+[PASS] H5-2: H5: Cross-user media URL reference (Bob referencing Alice Storage UID path) is DENIED
+[2026-12-08T02:08:48.658Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec52 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L281:24 for 'create' @ L281, false for 'create' @ L395, evaluation error at L283:24 for 'update' @ 
+L283, false for 'update' @ L395, false for 'create' @ L281, false for 'create' @ L395
+[PASS] H5-3: H5: Mismatched infoId path is DENIED; own emulator/prod bucket+UID+infoId ALLOWED
+[2026-12-08T02:08:49.030Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec54 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L153:24 for 'create' @ L153, false for 'create' @ L395, evaluation error at L157:24 for 'update' @ 
+L157, false for 'update' @ L395, false for 'create' @ L153, false for 'create' @ L395
+[2026-12-08T02:08:49.186Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec55 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L153:24 for 'create' @ L153, false for 'create' @ L395, evaluation error at L157:24 for 'update' @ 
+L157, false for 'update' @ L395, false for 'create' @ L153, false for 'create' @ L395
+[PASS] H5-4: H5: Cross-user or foreign-bucket avatarUrl is DENIED; own Storage avatarUrl ALLOWED
+[2026-12-08T02:08:49.311Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec56 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L283:24 for 'update' @ L283, false for 'update' @ L395, false for 'update' @ L283, false for 'updat
+e' @ L395
+[PASS] R1-LEGACY: Legacy embedded infos.replies client write is now DENIED
+[2026-12-08T02:08:49.416Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec57 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L350:26 for 'create' @ L350, false for 'create' @ L395, evaluation error at L353:26 for 'update' @ 
+L353, false for 'update' @ L395, false for 'create' @ L350, false for 'create' @ L395
+[PASS] R2-S6: S6 CLOSED: Reply impersonation in subcollection (forged authorUid/authorKey) is DENIED
+[PASS] R3: Authenticated verified user can create reply in subcollection with own identity
+[PASS] R4: Reply author can edit own reply text
+[2026-12-08T02:08:49.601Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec58 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L353:26 for 'update' @ L353, false for 'update' @ L395, false for 'update' @ L353, false for 'updat
+e' @ L395
+[2026-12-08T02:08:49.650Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec59 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L358:26 for 'delete' @ L358, false for 'delete' @ L395, false for 'delete' @ L358, false for 'delet
+e' @ L395
+[PASS] R5-T6f: T6f CLOSED: Another user CANNOT overwrite or delete Alice reply
+[2026-12-08T02:08:49.691Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec53 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L353:26 for 'update' @ L353, false for 'update' @ L395, false for 'update' @ L353, false for 'updat
+e' @ L395
+[2026-12-08T02:08:50.190Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec41 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L353:26 for 'update' @ L353, false for 'update' @ L395, false for 'update' @ L353, false for 'updat
+e' @ L395
+[PASS] R6: Peer Bob can independently like & mark Alice reply helpful; Alice self-like/helpful DENIED
+[PASS] R7: Reply author can delete own reply
+[2026-12-08T02:08:50.294Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec5b erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L369, false for 'create' @ L395, false for 'update' @ L369, false for 'update' @ L395
+[2026-12-08T02:08:50.329Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec5d erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'update' @ L369, false for 'update' @ L395
+[2026-12-08T02:08:50.360Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec5e erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'delete' @ L369, false for 'delete' @ L395
+[PASS] L1: Verified user can read ledger, but client create/update/delete on ledger is DENIED
+[2026-12-08T02:08:50.433Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec5f erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L379, false for 'create' @ L395, false for 'update' @ L379, false for 'update' @ L395
+[2026-12-08T02:08:50.458Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x75ecec60 erro
+r. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'update' @ L379, false for 'update' @ L395
+[PASS] L2: Verified user can read achievements, but client create/update/delete on achievements is DENIED
+[PASS] ST1: Alice can upload photo, video, audio & avatar under her own UID path
+[PASS] ST2: Verified User Bob CAN read Alice photo, video, audio & avatar
+[PASS] ST3: Unverified email user CANNOT read or upload Storage media
+[PASS] ST4: Bob CANNOT upload into or delete Alice Storage media path
+[PASS] ST5: Alice CAN delete her own Storage media; invalid MIME upload DENIED
+[PASS] ST6-L2: L2: Forged ownerUid/infoId Storage custom metadata is DENIED; matching metadata ALLOWED
+
+=== SECURITY RULES SUMMARY: 43 PASS, 0 FAIL (TOTAL 43) ===
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  firestore: Stopping Firestore Emulator
+!  Firestore Emulator has exited upon receiving signal: SIGINT
+i  storage: Stopping Storage Emulator
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

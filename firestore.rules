@@ -1,0 +1,398 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Authentication & Identity Helpers (aligned 100% with Android Constants.userKeyFor)
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.uid is string
+        && request.auth.token.email is string
+        && request.auth.token.email.size() > 3;
+    }
+
+    // Enforce verified email or trusted OAuth provider (Google Sign-In)
+    // at the database layer in addition to Android UI guards.
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true
+        || (
+          request.auth.token.firebase is map
+          && request.auth.token.firebase.sign_in_provider == 'google.com'
+        )
+      );
+    }
+
+    function myUserKey() {
+      return 'u_' + request.auth.token.email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function validCategory(cat) {
+      return cat in [
+        'Road Closure',
+        'Flood & Weather',
+        'Accident',
+        'Road Maintenance',
+        'Public Event',
+        'Emergency'
+      ];
+    }
+
+    function validSafeId(val) {
+      return val is string && val.matches('^[A-Za-z0-9_-]{1,80}$');
+    }
+
+    function validSafeUid() {
+      return request.auth.uid is string && request.auth.uid.matches('^[A-Za-z0-9_-]{1,128}$');
+    }
+
+    // H5: Bind report media URLs strictly to approved Firebase Storage buckets AND
+    // the authenticated author's own UID/infoId path (updates/{uid}/{infoId}/...).
+    function validOwnedReportMediaUrl(val, infoId) {
+      return val == null
+        || val == ''
+        || (
+          val is string
+          && val.size() <= 2048
+          && validSafeId(infoId)
+          && validSafeUid()
+          && val.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/(infochain-d7ec7\\.firebasestorage\\.app|demo-infochain-sss\\.appspot\\.com)/o/updates%2F' + request.auth.uid + '%2F' + infoId + '%2F(photo|video|audio)[-_][0-9]+\\.(jpg|jpeg|png|webp|mp4|mov|webm|m4a|aac|mp3)(\\?.*)?$')
+        );
+    }
+
+    // H5: Bind avatar URLs strictly to the user's own Firebase Storage avatar path
+    // OR Google Sign-In profile photo hosts (*.googleusercontent.com).
+    function validOwnedAvatarUrl(val) {
+      return val == null
+        || val == ''
+        || (
+          val is string
+          && val.size() <= 2048
+          && (
+            (
+              validSafeUid()
+              && val.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/(infochain-d7ec7\\.firebasestorage\\.app|demo-infochain-sss\\.appspot\\.com)/o/avatars%2F' + request.auth.uid + '%2Fprofile\\.(jpg|jpeg|png|webp)(\\?.*)?$')
+            )
+            || val.matches('^https://[a-z0-9-]+\\.googleusercontent\\.com/.*')
+          )
+        );
+    }
+
+    function validLegacyStatus(data) {
+      return !('status' in data)
+        || data.status == null
+        || data.status in ['Active', 'Upcoming', 'Expired', 'Resolved', 'Invalid'];
+    }
+
+    // H1: Author lifecycle transitions cannot revive INVALID reports or downgrade
+    // CONFIRMED / IN_PROGRESS / RESOLVED reports back to OPEN.
+    function validAuthorLifecycleTransition(curStatus, nextStatus) {
+      return curStatus != 'INVALID'
+        && (
+          nextStatus == curStatus
+          || (curStatus == 'OPEN' && nextStatus in ['IN_PROGRESS', 'RESOLVED'])
+          || (curStatus == 'CONFIRMED' && nextStatus in ['IN_PROGRESS', 'RESOLVED'])
+          || (curStatus == 'IN_PROGRESS' && nextStatus == 'RESOLVED')
+        );
+    }
+
+    function validMarkerValue(val) {
+      return (val is int && val > 0) || val == true;
+    }
+
+    function validSingleUserMapToggle(oldMap, newMap, me) {
+      return oldMap is map
+        && newMap is map
+        && newMap.diff(oldMap).affectedKeys().hasOnly([me])
+        && (
+          (!(me in oldMap) && (me in newMap) && validMarkerValue(newMap[me]))
+          || ((me in oldMap) && !(me in newMap))
+        );
+    }
+
+    function validSingleUserMapAdd(oldMap, newMap, me) {
+      return oldMap is map
+        && newMap is map
+        && !(me in oldMap)
+        && (me in newMap)
+        && validMarkerValue(newMap[me])
+        && newMap.diff(oldMap).affectedKeys().hasOnly([me]);
+    }
+
+    // =========================================================================
+    // 1. User Profiles (users/{userKey})
+    //    Public community profile fields are readable by verified users.
+    //    Only the account owner can write their own profile fields.
+    //    Server-owned reputation/points live in userStats/{userKey}.
+    // =========================================================================
+
+    // M5: Public profile documents strictly disallow storing `email`.
+    function validUserProfileBase(data, userKey) {
+      return data.keys().hasOnly([
+          'userKey', 'uid', 'name', 'location', 'timePreference',
+          'categories', 'avatarUrl', 'joinedAt', 'updatedAt', 'serverUpdatedAt'
+        ])
+        && !('email' in data)
+        && data.uid == request.auth.uid
+        && (!('userKey' in data) || data.userKey == userKey)
+        && data.name is string
+        && data.name.size() >= 1 && data.name.size() <= 80
+        && (!('location' in data) || data.location == null || (data.location is string && data.location.size() <= 120))
+        && (!('timePreference' in data) || data.timePreference == null || (data.timePreference is string && data.timePreference.size() <= 40))
+        && (!('categories' in data) || (data.categories is list && data.categories.size() <= 10))
+        && (!('joinedAt' in data) || data.joinedAt is int)
+        && (!('updatedAt' in data) || data.updatedAt is int)
+        && (!('serverUpdatedAt' in data) || data.serverUpdatedAt == request.time);
+    }
+
+    match /users/{userKey} {
+      allow read: if isVerifiedUser();
+      allow create: if isVerifiedUser()
+        && userKey == myUserKey()
+        && validUserProfileBase(request.resource.data, userKey)
+        && validOwnedAvatarUrl(request.resource.data.get('avatarUrl', null));
+      allow update: if isVerifiedUser()
+        && userKey == myUserKey()
+        && validUserProfileBase(request.resource.data, userKey)
+        && (
+          request.resource.data.get('avatarUrl', null) == resource.data.get('avatarUrl', null)
+          || validOwnedAvatarUrl(request.resource.data.get('avatarUrl', null))
+        );
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 2. Trusted Server-Computed User Stats & Reputation (userStats/{userKey})
+    //    Strictly server-written by Cloud Functions only.
+    // =========================================================================
+
+    match /userStats/{userKey} {
+      allow read: if isVerifiedUser();
+      allow create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // 3. Community Reports (infos/{infoId})
+    // =========================================================================
+
+    function validInfoTextFields(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && validCategory(data.category)
+        && (!('icon' in data) || data.icon == null || (data.icon is string && data.icon.size() <= 16))
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 140
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 1000
+        && data.audience is string && data.audience.size() >= 1 && data.audience.size() <= 140
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 80
+        && data.start is string && data.start.size() >= 8 && data.start.size() <= 40
+        && data.end is string && data.end.size() >= 8 && data.end.size() <= 40
+        && data.urgent is bool
+        && validLegacyStatus(data);
+    }
+
+    function validNewInfo(data, infoId) {
+      return validSafeId(infoId)
+        && data.keys().hasOnly([
+          'id', 'title', 'category', 'icon', 'location', 'description', 'audience', 'source',
+          'start', 'end', 'status', 'urgent', 'mediaUrl', 'videoUrl', 'audioUrl',
+          'author', 'authorKey', 'authorUid', 'created', 'updatedAt',
+          'likes', 'helpfulBy', 'confirmedBy', 'resolutionConfirmedBy', 'invalidFlags',
+          'replies', 'replyCount', 'verified', 'verifiedBy', 'verifiedAt',
+          'helpfulAwarded', 'lifecycleStatus', 'resolutionType', 'statusHistory',
+          'serverCreatedAt', 'serverUpdatedAt'
+        ])
+        && data.id == infoId
+        && data.authorUid == request.auth.uid
+        && data.authorKey == myUserKey()
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 80
+        && data.created is int && data.created > 0
+        && validInfoTextFields(data)
+        && validOwnedReportMediaUrl(data.get('mediaUrl', null), infoId)
+        && validOwnedReportMediaUrl(data.get('videoUrl', null), infoId)
+        && validOwnedReportMediaUrl(data.get('audioUrl', null), infoId)
+        && data.likes is map && data.likes.size() == 0
+        && data.helpfulBy is map && data.helpfulBy.size() == 0
+        && data.get('confirmedBy', {}) is map && data.get('confirmedBy', {}).size() == 0
+        && data.get('resolutionConfirmedBy', {}) is map && data.get('resolutionConfirmedBy', {}).size() == 0
+        && data.get('invalidFlags', {}) is map && data.get('invalidFlags', {}).size() == 0
+        && data.get('replies', {}) is map && data.get('replies', {}).size() == 0
+        && data.get('replyCount', 0) == 0
+        && data.verified == false
+        && (data.get('verifiedBy', null) == null || data.get('verifiedBy', '') == '')
+        && data.get('verifiedAt', 0) == 0
+        && data.get('helpfulAwarded', false) == false
+        && data.get('lifecycleStatus', 'OPEN') == 'OPEN'
+        && data.get('resolutionType', 'NONE') == 'NONE'
+        && (!('statusHistory' in data) || (data.statusHistory is list && data.statusHistory.size() <= 1))
+        && data.serverCreatedAt == request.time
+        && data.serverUpdatedAt == request.time;
+    }
+
+    function validAuthorContentUpdate(infoId) {
+      let keys = request.resource.data.diff(resource.data).affectedKeys();
+      let curStatus = resource.data.get('lifecycleStatus', 'OPEN');
+      let nextStatus = request.resource.data.get('lifecycleStatus', curStatus);
+      return keys.hasOnly([
+          'title', 'category', 'icon', 'location', 'description', 'audience', 'source',
+          'start', 'end', 'status', 'urgent', 'mediaUrl', 'videoUrl', 'audioUrl',
+          'updatedAt', 'serverUpdatedAt', 'lifecycleStatus'
+        ])
+        && validAuthorLifecycleTransition(curStatus, nextStatus)
+        && validInfoTextFields(request.resource.data)
+        && (
+          request.resource.data.get('mediaUrl', null) == resource.data.get('mediaUrl', null)
+          || validOwnedReportMediaUrl(request.resource.data.get('mediaUrl', null), infoId)
+        )
+        && (
+          request.resource.data.get('videoUrl', null) == resource.data.get('videoUrl', null)
+          || validOwnedReportMediaUrl(request.resource.data.get('videoUrl', null), infoId)
+        )
+        && (
+          request.resource.data.get('audioUrl', null) == resource.data.get('audioUrl', null)
+          || validOwnedReportMediaUrl(request.resource.data.get('audioUrl', null), infoId)
+        );
+    }
+
+    function validPeerInfoUpdate() {
+      let keys = request.resource.data.diff(resource.data).affectedKeys();
+      let me = myUserKey();
+      return (
+        keys.hasOnly(['likes', 'serverUpdatedAt'])
+        && validSingleUserMapToggle(resource.data.get('likes', {}), request.resource.data.likes, me)
+      ) || (
+        keys.hasOnly(['helpfulBy', 'serverUpdatedAt'])
+        && validSingleUserMapToggle(resource.data.get('helpfulBy', {}), request.resource.data.helpfulBy, me)
+      ) || (
+        keys.hasOnly(['confirmedBy', 'serverUpdatedAt'])
+        && validSingleUserMapAdd(resource.data.get('confirmedBy', {}), request.resource.data.confirmedBy, me)
+      ) || (
+        keys.hasOnly(['resolutionConfirmedBy', 'serverUpdatedAt'])
+        && validSingleUserMapAdd(resource.data.get('resolutionConfirmedBy', {}), request.resource.data.resolutionConfirmedBy, me)
+      ) || (
+        keys.hasOnly(['invalidFlags', 'serverUpdatedAt'])
+        && validSingleUserMapToggle(resource.data.get('invalidFlags', {}), request.resource.data.invalidFlags, me)
+      );
+    }
+
+    match /infos/{infoId} {
+      allow read: if isVerifiedUser();
+      allow create: if isVerifiedUser() && validNewInfo(request.resource.data, infoId);
+      // Embedded `replies` map is strictly NOT client-writable (migrated to subcollection).
+      allow update: if isVerifiedUser()
+        && request.resource.data.serverUpdatedAt == request.time
+        && (
+          resource.data.authorUid == request.auth.uid
+            ? validAuthorContentUpdate(infoId)
+            : validPeerInfoUpdate()
+        );
+      allow delete: if isVerifiedUser() && resource.data.authorUid == request.auth.uid;
+
+      // =======================================================================
+      // 3a. Secure Replies Subcollection (infos/{infoId}/replies/{replyId})
+      //     Eliminates reply impersonation (S6) and cross-user overwrite (T6f).
+      // =======================================================================
+
+      function validNewReply(data, replyId) {
+        return data.keys().hasOnly([
+            'id', 'infoId', 'text', 'author', 'authorKey', 'authorUid',
+            'created', 'updatedAt', 'isValid', 'isProgressUpdate',
+            'likes', 'helpfulBy', 'helpfulAwarded',
+            'serverCreatedAt', 'serverUpdatedAt'
+          ])
+          && data.id == replyId
+          && data.infoId == infoId
+          && data.authorUid == request.auth.uid
+          && data.authorKey == myUserKey()
+          && data.author is string && data.author.size() >= 1 && data.author.size() <= 80
+          && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+          && data.created is int && data.created > 0
+          && (!('updatedAt' in data) || data.updatedAt is int)
+          && (!('isValid' in data) || data.isValid is bool)
+          && (!('isProgressUpdate' in data) || data.isProgressUpdate is bool)
+          && data.likes is map && data.likes.size() == 0
+          && data.helpfulBy is map && data.helpfulBy.size() == 0
+          && data.get('helpfulAwarded', false) == false
+          && data.serverCreatedAt == request.time
+          && data.serverUpdatedAt == request.time;
+      }
+
+      function validReplyAuthorEdit() {
+        let diff = request.resource.data.diff(resource.data);
+        return resource.data.authorUid == request.auth.uid
+          && diff.affectedKeys().hasOnly(['text', 'updatedAt', 'serverUpdatedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 500
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is int)
+          && request.resource.data.serverUpdatedAt == request.time;
+      }
+
+      function validReplyPeerLikeToggle() {
+        let diff = request.resource.data.diff(resource.data);
+        return resource.data.authorUid != request.auth.uid
+          && diff.affectedKeys().hasOnly(['likes', 'serverUpdatedAt'])
+          && validSingleUserMapToggle(resource.data.get('likes', {}), request.resource.data.likes, myUserKey())
+          && request.resource.data.serverUpdatedAt == request.time;
+      }
+
+      function validReplyPeerHelpfulToggle() {
+        let diff = request.resource.data.diff(resource.data);
+        return resource.data.authorUid != request.auth.uid
+          && diff.affectedKeys().hasOnly(['helpfulBy', 'serverUpdatedAt'])
+          && validSingleUserMapToggle(resource.data.get('helpfulBy', {}), request.resource.data.helpfulBy, myUserKey())
+          && request.resource.data.serverUpdatedAt == request.time;
+      }
+
+      match /replies/{replyId} {
+        allow read: if isVerifiedUser();
+        allow create: if isVerifiedUser()
+          && exists(/databases/$(database)/documents/infos/$(infoId))
+          && validNewReply(request.resource.data, replyId);
+        allow update: if isVerifiedUser() && (
+          validReplyAuthorEdit()
+          || validReplyPeerLikeToggle()
+          || validReplyPeerHelpfulToggle()
+        );
+        allow delete: if isVerifiedUser() && resource.data.authorUid == request.auth.uid;
+      }
+    }
+
+    // =========================================================================
+    // 4. Auditable Contribution Ledger (ledger/{txId})
+    //    Strictly server-written by trusted Cloud Functions only.
+    // =========================================================================
+
+    match /ledger/{txId} {
+      allow read: if isVerifiedUser();
+      allow create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // 5. Server-Evaluated Achievements (achievements/{userKey})
+    //    Strictly server-written by trusted Cloud Functions only.
+    // =========================================================================
+
+    match /achievements/{userKey} {
+      allow read: if isVerifiedUser();
+      allow create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // 6. Server-Only Internal Collections
+    // =========================================================================
+
+    match /registrationRateLimits/{docId} {
+      allow read, write: if false;
+    }
+
+    match /systemMeta/{docId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

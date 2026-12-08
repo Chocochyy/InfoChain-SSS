@@ -1,0 +1,227 @@
+!  emulators: You are not currently authenticated so some features may not work correctly. Please run firebase login to authenticate the CLI.
+i  emulators: Starting emulators: auth, functions, firestore
+i  emulators: Detected demo project ID "demo-infochain-sss", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  firestore: Firestore Emulator logging to firestore-debug.log
++  firestore: Firestore Emulator UI websocket is running on 9150.
+i  functions: Watching "C:\Users\MSI THIN\yelin\SSS TWS\.idea\InfoChain-SSS\InfoChain-SSS\functions" for Cloud Functions...
+!  functions: package.json indicates an outdated version of firebase-functions. Please upgrade using npm install --save firebase-functions@latest in your functions directory.
+!  functions: Please note that there will be breaking changes when you upgrade.
+!  functions: Your requested "node" version "20" doesn't match your global version "24". Using node@24 from host.
+Serving at port 8336
+
++  functions: Loaded functions definitions from source: onInfoCreated, onInfoUpdated, onInfoDeleted, onReplyWritten, guardUserRegistration, validateEmailEligibility, refreshRollingUserStats.
++  functions[us-central1-onInfoCreated]: firestore function initialized.
++  functions[us-central1-onInfoUpdated]: firestore function initialized.
++  functions[us-central1-onInfoDeleted]: firestore function initialized.
++  functions[us-central1-onReplyWritten]: firestore function initialized.
++  functions[us-central1-guardUserRegistration]: providers/cloud.auth/eventTypes/user.beforeCreate function initialized (http://127.0.0.1:5001/demo-infochain-sss/us-central1/guardUserRegistration).
++  functions[us-central1-validateEmailEligibility]: http function initialized (http://127.0.0.1:5001/demo-infochain-sss/us-central1/validateEmailEligibility).
+i  functions[us-central1-refreshRollingUserStats]: function ignored because the pubsub emulator does not exist or is not running.
+i  Running script: node functions/test/emulatorIntegration.test.mjs
+Running Cloud Functions Emulator Integration Suite (Auth=127.0.0.1:9099, Firestore=127.0.0.1:8080)...
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 712.2119ms
+[PASS] F1: onInfoCreated validates report without premature +10 reward
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 10.8858ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 711.9199ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 3.2288ms
+[PASS] F2: Peer confirmation awards Bob +3, Alice +10, transitions OPEN->CONFIRMED, unlocks First Reporter
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 474.9565ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 152.6593ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 9.3405ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 58.8273ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 15.2145ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 34.0507ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 60.8013ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 3.3352ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 35.0447ms
+[PASS] F3 (incl. L3): Valid reply earns +3 once per (report, author), spam reply earns 0, replyCount synced
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 114.7083ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 79.6378ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 109.5506ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 33.3107ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 127.2024ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 44.2534ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 142.8036ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 93.6353ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 119.9223ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 44.1052ms
+[PASS] F4 (H2): Multi-cycle Helpful->Unmark->Helpful (c1/c2/c3) preserves exact balance (11) & Trust Score stability
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 88.1025ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 8.3311ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 3.0391ms
+[PASS] F5: Peer resolution confirmation transitions to RESOLVED (COMMUNITY_CONFIRMED) and awards +10
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 35.0738ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 3.6836ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 147.5571ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 3.0977ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 134.8722ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 3.475ms
+[PASS] F6: 2 invalid flags mark report INVALID, reverse +10 reward, and reduce Trust Reputation
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 34.0616ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 2.2949ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 57.3728ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 55.5602ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+[PASS] F7 (incl. L4): Legacy reply & ledger migration is idempotent and backfills missing authorUid
+i  functions: Finished "us-central1-onInfoUpdated" in 179.8295ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 2.9223ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 4.1567ms
+i  functions: Beginning execution of "us-central1-guardUserRegistration"
+i  functions: Finished "us-central1-guardUserRegistration" in 18.5915ms
+i  functions: Beginning execution of "us-central1-guardUserRegistration"
+i  functions: Finished "us-central1-guardUserRegistration" in 324.2998ms
+[PASS] F8: Auth Blocking Function (beforeUserCreated) blocks disposable email and allows real email
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 29.587ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 2.9524ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 185.5834ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 2.402ms
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 24.5263ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 2.5282ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 133.8981ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 3.344ms
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 14.1051ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 2.1554ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 143.3034ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 2.6599ms
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 22.56ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 3.6202ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 166.8884ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 2.7409ms
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 20.3494ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 3.4976ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 71.5601ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 1.5884ms
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 43.0936ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 5.1933ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 192.5533ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 3.2469ms
+[PASS] F9 (H3): Mutual confirmation farming blocks BOTH confirmer (+3) & author (+10) while allowing unrelated confirmations
+[PASS] F10 (M1): Rate-limit allows 10 attempts, rejects 11th, isolates public Gmail users, and persists expireAt TTL
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 41.6264ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 2.9944ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 102.7282ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 7.5196ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 5.4304ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 105.3407ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 33.7509ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 162.2063ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 61.4781ms
+[PASS] F11 (H2-Legacy): Migrated legacy helpfulAwarded=true reply reverses unsuffixed tx cleanly & advances to _c1 without Trust penalty
+i  functions: Beginning execution of "us-central1-validateEmailEligibility"
+>  {"verifications":{"app":"MISSING","auth":"MISSING"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+i  functions: Finished "us-central1-validateEmailEligibility" in 47.9894ms
+i  functions: Beginning execution of "us-central1-validateEmailEligibility"
+>  {"verifications":{"app":"MISSING","auth":"MISSING"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+i  functions: Finished "us-central1-validateEmailEligibility" in 2.4738ms
+i  functions: Beginning execution of "us-central1-validateEmailEligibility"
+>  {"verifications":{"app":"MISSING","auth":"MISSING"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+i  functions: Finished "us-central1-validateEmailEligibility" in 3.1044ms
+[PASS] F12 (M2): validateEmailEligibility callable accepts valid emails and rejects disposable & malformed emails
+i  functions: Beginning execution of "us-central1-onInfoCreated"
+i  functions: Finished "us-central1-onInfoCreated" in 83.8201ms
+i  functions: Beginning execution of "us-central1-onInfoUpdated"
+i  functions: Finished "us-central1-onInfoUpdated" in 9.4316ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 17.7228ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 18.5761ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 22.4985ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 18.666ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 18.7584ms
+i  functions: Beginning execution of "us-central1-onReplyWritten"
+i  functions: Finished "us-central1-onReplyWritten" in 21.6325ms
+i  functions: Beginning execution of "us-central1-onInfoDeleted"
+[PASS] F13 (M3): Chunked deleteRepliesInChunks removed all 520 docs (2 batches) & live onInfoDeleted cleaned subcollection
+[PASS] F14 (M6): refreshStaleRollingUserStats rolled over expired 10-day-old tx (weekly=0, monthly=10, total=10)
+
+=== ALL 14 CLOUD FUNCTIONS & MIGRATION INTEGRATION TESTS PASSED ===
++  Script exited successfully (code 0)
+!  Google API requested!
+   - URL: "http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token?scopes=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fiam%2Chttps%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcloud-platform%2Chttps%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdevstorage.full_control"
+   - Be careful, this may be a production service.
+i  emulators: Shutting down emulators.
+i  functions: Stopping Functions Emulator
+i  functions: Waiting for all functions to finish...
+>  {"infoId":"info_live_del_cleanup","authorUid":"uid-alice","error":"Could not refresh access token: request to http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token?scopes=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fiam%2Chttps%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcloud-platform%2Chttps%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdevstorage.full_control failed, reason: connect ENETUNREACH 169.254.169.254:80","severity":"ERROR","message":"Error: onInfoDeleted: failed to clean up Storage attachments\n    at entryFromArgs (C:\\Users\\MSI THIN\\yelin\\SSS TWS\\.idea\\InfoChain-SSS\\InfoChain-SSS\\functions\\node_modules\\firebase-functions\\lib\\logger\\index.js:133:19)\n    at Object.error (C:\\Users\\MSI THIN\\yelin\\SSS TWS\\.idea\\InfoChain-SSS\\InfoChain-SSS\\functions\\node_modules\\firebase-functions\\lib\\logger\\index.js:120:11)\n    at cleanupDeletedInfoMedia (C:\\Users\\MSI THIN\\yelin\\SSS TWS\\.idea\\InfoChain-SSS\\InfoChain-SSS\\functions\\src\\triggers\\infoTriggers.js:410:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async C:\\Users\\MSI THIN\\yelin\\SSS TWS\\.idea\\InfoChain-SSS\\InfoChain-SSS\\functions\\src\\triggers\\infoTriggers.js:459:3\n    at async runFunction (C:\\Users\\MSI THIN\\yelin\\SSS TWS\\.idea\\InfoChain-SSS\\InfoChain-SSS\\rules-tests\\node_modules\\firebase-tools\\lib\\emulator\\functionsEmulatorRuntime.js:506:9)\n    at async runCloudEvent (C:\\Users\\MSI THIN\\yelin\\SSS TWS\\.idea\\InfoChain-SSS\\InfoChain-SSS\\rules-tests\\node_modules\\firebase-tools\\lib\\emulator\\functionsEmulatorRuntime.js:523:5)\n    at async C:\\Users\\MSI THIN\\yelin\\SSS TWS\\.idea\\InfoChain-SSS\\InfoChain-SSS\\rules-tests\\node_modules\\firebase-tools\\lib\\emulator\\functionsEmulatorRuntime.js:690:21"}
+i  functions: Finished "us-central1-onInfoDeleted" in 3356.3104ms
+i  firestore: Stopping Firestore Emulator
+!  Firestore Emulator has exited upon receiving signal: SIGINT
+i  auth: Stopping Authentication Emulator
+i  eventarc: Stopping Eventarc Emulator
+i  tasks: Stopping Cloud Tasks Emulator
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

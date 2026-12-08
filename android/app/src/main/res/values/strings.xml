@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">InfoChain</string>
+    <string name="app_tagline">Local updates network</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_ranking">Ranking</string>
+    <string name="nav_updates">Updates</string>
+    <string name="nav_profile">Profile</string>
+</resources>

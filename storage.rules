@@ -1,0 +1,94 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.uid is string
+        && request.auth.token.email is string
+        && request.auth.token.email.size() > 3;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true
+        || (
+          request.auth.token.firebase is map
+          && request.auth.token.firebase.sign_in_provider == 'google.com'
+        )
+      );
+    }
+
+    function validImageUpload(maxBytes) {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= maxBytes
+        && request.resource.contentType != null
+        && request.resource.contentType.matches('^image/(jpeg|jpg|png|webp)$');
+    }
+
+    function validVideoUpload(maxBytes) {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= maxBytes
+        && request.resource.contentType != null
+        && request.resource.contentType.matches('^video/(mp4|quicktime|webm|3gpp)$');
+    }
+
+    function validAudioUpload(maxBytes) {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= maxBytes
+        && request.resource.contentType != null
+        && request.resource.contentType.matches('^audio/(mp4|m4a|x-m4a|aac|mpeg|3gpp|ogg)$');
+    }
+
+    function validOwnerMetadata(userId) {
+      return request.resource.metadata == null
+        || !('ownerUid' in request.resource.metadata)
+        || request.resource.metadata.ownerUid == userId;
+    }
+
+    function validInfoMetadata(infoId) {
+      return request.resource.metadata == null
+        || !('infoId' in request.resource.metadata)
+        || request.resource.metadata.infoId == infoId;
+    }
+
+    // Profile avatars: readable by all verified community members;
+    // writable/deletable only by the owning user.
+    match /avatars/{userId}/{avatarFile} {
+      allow read: if isVerifiedUser();
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == userId
+        && avatarFile.matches('^profile\\.(jpg|jpeg|png|webp)$')
+        && validImageUpload(5 * 1024 * 1024)
+        && validOwnerMetadata(userId);
+      allow delete: if isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Report media attachments: readable by all verified community members;
+    // created and deleted ONLY by the authenticated author under their own UID path.
+    match /updates/{userId}/{infoId}/{fileName} {
+      allow read: if isVerifiedUser();
+      allow create: if isVerifiedUser()
+        && request.auth.uid == userId
+        && infoId.matches('^[A-Za-z0-9_-]{1,80}$')
+        && validOwnerMetadata(userId)
+        && validInfoMetadata(infoId)
+        && (
+          (fileName.matches('^photo[-_][0-9]+\\.(jpg|jpeg|png|webp)$') && validImageUpload(8 * 1024 * 1024))
+          || (fileName.matches('^video[-_][0-9]+\\.(mp4|mov|webm)$') && validVideoUpload(15 * 1024 * 1024))
+          || (fileName.matches('^audio[-_][0-9]+\\.(m4a|aac|mp3|mp4)$') && validAudioUpload(5 * 1024 * 1024))
+        );
+      allow update: if false;
+      allow delete: if isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Default deny all other storage paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

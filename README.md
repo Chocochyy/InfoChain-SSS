@@ -1,104 +1,135 @@
-# 🎓 InfoChain - Smart Campus Information System
-> Powered by the **SSS Concept** (*Somebody + Somewhere + Right Time = Knows Something*)
+# InfoChain — Local Updates Network (SSS Concept)
 
-![InfoChain Banner](https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=1200&auto=format&fit=crop&q=80)
-
----
-
-## 📌 Executive Summary
-
-Modern universities suffer from **scattered**, **unpersonalized**, and **delayed** information delivery:
-1. **Scattered:** Announcements reside across disparate WhatsApp groups, LMS portals, bulletin boards, and email lists.
-2. **Not Personalized:** Broad blast notices inundate users with irrelevant data (e.g., medical clinical rotation alerts sent to engineering students).
-3. **Delivered Too Late:** Sudden classroom relocations or lab maintenance alerts arrive after students are already on site.
-
-**InfoChain** solves this dilemma using the **SSS Formula**:
-$$\text{Somebody (Role)} + \text{Somewhere (Context/Location)} + \text{Right Time (Academic Cycle)} = \text{Knows Something (Targeted Wisdom)}$$
-
-Backed by a lightweight **blockchain cryptographic proof layer**, every announcement is verifiable, tamper-proof, and delivered with zero noise.
+> Powered by the **SSS Concept** (*Somebody + Somewhere + Right Time = Knows Something*) — built with **Next.js (App Router)**, **JavaScript (JSX)**, and **Firebase** (Firestore, Authentication, Storage).
 
 ---
 
-## 🚀 Key Features
+## Tech Stack
 
-### 1. 📱 Mobile-First Smartphone Container
-- **iPhone / Android frame styling** with realistic Dynamic Island status bar, live clock, 5G & Wi-Fi indicators, and bottom home bar.
-- **Modern 4-Tab Bottom Navigation Bar**:
-  1. **Home:** Feed, Personalized Highlights, SSS Engine Controls, Blockchain Ledger banner.
-  2. **Explore / Search:** AI Knowledge Query, Trending `#Tags`, and Role-specific Hubs.
-  3. **Schedule / Events:** Interactive week-strip agenda, classes, exams, and deadlines.
-  4. **Profile:** Digital Campus ID Card (DID), Token balance (CCP), and SSS sensitivity preferences.
-
-### 2. ⚡ Main Dashboard (Home Tab)
-- **Personalized Header:** Dynamic greeting (*"Good morning, Sheril 👋"*), student ID, role badge, and notification bell with unread badge counter.
-- **Quick Search Bar:** *"Search for data, knowledge, or wisdom..."* with real-time query filtering.
-- **"Important for You" Hero Card:** High-priority cards (e.g., *Registration Period for Next Semester* with countdown timer and cryptographic proof tag).
-- **"When It's Needed" Category Chips:** Instant filtering by *Academic*, *Events*, *Announcements*, and *Personal*.
-- **"Latest Information" Feed:** Rich cards displaying category badges, color-coded accents, timestamps, and verifiable transaction hashes.
-- **"Powered by Blockchain" Banner:** Real-time data flow indicator, zero-noise trusted proof, and an interactive **On-Chain Explorer Modal**.
-
-### 3. 🧠 Interactive SSS Engine
-- Real-time dropdown controls directly on the dashboard:
-  - **Somebody:** Select between *CS Student*, *Med Student*, *Lecturer*, or *Staff*.
-  - **Somewhere:** Select between *Faculty CS*, *Library*, *Plaza*, or *All Campuses*.
-  - **Right Time:** Select between *Midterm Week*, *Registration*, *Maintenance Window*, or *Regular*.
-- Instantly evaluates and displays matching, relevant notices with an algorithmic rationale explanation (*"Why you received this notice"*).
-
-### 4. 💡 About InfoChain & SSS Concept Modal
-- Interactive visual breakdown of the Problem vs. Solution.
-- Visual diagram of the SSS Formula.
-- Explanation of the decentralized cryptographic audit trail.
+- **Framework:** Next.js (App Router) with React 19
+- **Language:** JavaScript (JSX) — no TypeScript
+- **Database:** Firebase Firestore (real-time `onSnapshot` sync with offline/local fallback)
+- **Authentication:** Firebase Authentication (Email/Password & Google Sign-In)
+- **File & Media Storage:** Firebase Storage (photos, audio recordings, video recordings, profile avatars)
+- **Styling:** Custom CSS (`app/globals.css`)
 
 ---
 
-## 📁 File Structure
+## Features
+
+- **5-Page App Router Navigation:**
+  - **Home (`/`):** Hero metrics, category filters, and real-time local updates feed.
+  - **Explore (`/explore`):** Instant keyword, category, and location search.
+  - **Ranking (`/ranking`):** Weekly / Monthly / All-Time leaderboard podium, Reputation Titles, 7-day Contribution History chart, and Achievement Badges with animated unlock popups.
+  - **Updates (`/updates`):** Personalized feed matching your saved area and selected categories (SSS matching).
+  - **Profile (`/profile`):** Profile avatar upload (compressed & stored in Firebase Storage), display name, area, time preference, category interests, and personal update history.
+- **Post Updates with Rich Media:**
+  - Capture photos (front/rear camera switching), record audio with live level meter + pause/resume, and record synchronized video + audio directly in the browser.
+  - Media uploads to Firebase Storage with download URLs saved in Firestore.
+- **Community Engagement & Fair-Play Contribution Engine:**
+  - Upvote (`+2 pts`), Valid Reply (`+5 pts`, anti-spam & cooldown), Helpful Mark (`+10 pts`), Peer Verification (`+15 pts`), and 7 unlockable Achievements.
+- **Responsive Desktop & Mobile UX:**
+  - Sticky top bar, 3-column desktop layout, mobile bottom navigation bar, floating action button (FAB), and horizontal touch-swipe navigation on mobile.
+
+---
+
+## Project Structure
 
 ```text
-├── index.html      # Complete standalone, runnable mobile web application (React 18 + Tailwind CDN)
-├── App.jsx         # Modular React single-file component for Next.js / Vite / CRA
-└── README.md       # Comprehensive documentation & architecture guide
+InfoChain-SSS/
+├── app/
+│   ├── layout.js          # Root layout + InfoChainProvider + AppShell
+│   ├── page.js            # Home route (/)
+│   ├── globals.css        # Full application stylesheet
+│   ├── explore/page.js    # Explore & search route (/explore)
+│   ├── ranking/page.js    # Leaderboard & contribution dashboard (/ranking)
+│   ├── updates/page.js    # Personalized SSS updates route (/updates)
+│   ├── profile/page.js    # Profile & preferences route (/profile)
+│   └── login/page.js      # Dedicated authentication route (/login)
+├── components/
+│   ├── AchievementPopup.jsx
+│   ├── AddInfoModal.jsx
+│   ├── AppShell.jsx
+│   ├── AuthScreen.jsx
+│   ├── Avatar.jsx
+│   ├── ContributionDashboard.jsx
+│   ├── DetailModal.jsx
+│   ├── EmptyState.jsx
+│   ├── ExploreView.jsx
+│   ├── HomeView.jsx
+│   ├── InfoCard.jsx
+│   ├── MediaCapture.jsx
+│   ├── ProfileView.jsx
+│   ├── RankingView.jsx
+│   ├── RightColumn.jsx
+│   ├── SkeletonFeed.jsx
+│   ├── Toast.jsx
+│   └── UpdatesView.jsx
+├── context/
+│   └── InfoChainContext.jsx
+├── lib/
+│   ├── firebase.js            # Centralized Firebase SDK initialization
+│   ├── constants.js           # Categories, points, levels, achievements, helpers
+│   └── contributionEngine.js  # Ledger reconciliation, rankings, stats
+├── services/
+│   ├── authService.js         # Firebase Auth operations
+│   ├── firestoreService.js    # Firestore CRUD & real-time listeners
+│   └── storageService.js      # Firebase Storage media & avatar uploads
+├── public/
+├── firestore.rules            # Firestore security rules
+├── storage.rules              # Firebase Storage security rules
+├── .env.example               # Environment variables template
+├── .env.local                 # Local Firebase credentials (gitignored)
+├── next.config.js
+├── jsconfig.json
+├── package.json
+├── server.ps1
+├── start-server.bat
+└── README.md
 ```
 
 ---
 
-## 💻 How to Run
+## Firebase Setup
 
-### Option A: Open Directly in Any Browser (Zero Install Required)
-1. Double-click `index.html` in your file explorer, OR
-2. Right-click `index.html` -> **Open with Google Chrome / Microsoft Edge / Firefox**.
-3. Enjoy the full interactive mobile app!
+1. Create or open your project in the [Firebase Console](https://console.firebase.google.com/).
+2. Enable **Authentication** -> **Sign-in method** -> enable **Email/Password** and **Google**.
+   - Under **Authentication -> Settings -> Authorized domains**, ensure `localhost` (and your production domain) is listed.
+3. Enable **Firestore Database** and deploy the security rules from `firestore.rules`.
+4. Enable **Firebase Storage** and deploy the security rules from `storage.rules`.
+5. Copy `.env.example` to `.env.local` and set your Firebase Web App credentials:
 
-### Option B: Use with a Local Web Server
-If you have any web server tool (e.g., VS Code Live Server or python):
+```env
+NEXT_PUBLIC_FIREBASE_API_KEY=...
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=...
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=...
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=...
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=...
+NEXT_PUBLIC_FIREBASE_APP_ID=...
+```
+
+> Never commit `.env.local` or private service account keys to version control.
+
+---
+
+## How to Run
+
+### Option 1: Using the existing Windows launcher
+Double-click `start-server.bat` or run:
+```powershell
+.\server.ps1
+```
+
+### Option 2: Using npm directly
 ```bash
-# Python (if installed)
-python -m http.server 3000
-
-# Or npx serve (if Node.js is installed)
-npx serve .
+npm install
+npm run dev
 ```
-Then navigate to `http://localhost:3000`.
 
-### Option C: Integrate `App.jsx` into an Existing React App
-Copy `App.jsx` into your `src/` folder of any Tailwind-enabled React or Next.js application:
+Open `http://localhost:3000` in your browser.
+
+### Production Build
 ```bash
-npm install lucide-react # (Optional - App.jsx contains built-in SVGs as fallbacks)
+npm run build
+npm start
 ```
-
----
-
-## 🎨 Color Palette Reference
-
-| Name | Hex Code | Purpose |
-|---|---|---|
-| Primary Royal Blue | `#1E40AF` | Main branding, primary buttons, dynamic gradients |
-| Dark Blue | `#1E3A8A` / `#0F172A` | Backgrounds, header cards, dark framing |
-| Soft Blue Tint | `#EFF6FF` / `#DBEAFE` | Selected pills, active badges, soft cards |
-| Dark Text | `#1E293B` | High contrast, crisp readable typography |
-| Emerald Green | `#10B981` | Cryptographic verification badges, active status |
-| Amber / Orange | `#F59E0B` | Deadlines, maintenance warnings, urgent actions |
-| Violet / Indigo | `#8B5CF6` | Events, hackathons, student organizations |
-
----
-
-*InfoChain - Delivering the right information to the right person at the right time.*

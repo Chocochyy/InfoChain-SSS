@@ -1,0 +1,90 @@
+plugins {
+    id 'com.android.application'
+    id 'com.google.gms.google-services'
+}
+
+def useFirebaseEmulator = project.findProperty("useFirebaseEmulator")?.toString()?.toBoolean() ?: false
+def enableAppCheckDebug = project.findProperty("enableAppCheck")?.toString()?.toBoolean() ?: false
+def firebaseEmulatorHost = project.findProperty("firebaseEmulatorHost")?.toString() ?: "127.0.0.1"
+def firebaseAuthPort = (project.findProperty("firebaseAuthPort")?.toString() ?: "9099").toInteger()
+def firebaseFirestorePort = (project.findProperty("firebaseFirestorePort")?.toString() ?: "8080").toInteger()
+def firebaseStoragePort = (project.findProperty("firebaseStoragePort")?.toString() ?: "9199").toInteger()
+
+android {
+    namespace 'com.infochain.sss'
+    compileSdk 34
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    defaultConfig {
+        applicationId "com.infochain.sss"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "2.0.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "boolean", "USE_FIREBASE_EMULATOR", "false"
+        buildConfigField "boolean", "ENABLE_APP_CHECK", "true"
+        buildConfigField "String", "FIREBASE_EMULATOR_HOST", "\"127.0.0.1\""
+        buildConfigField "int", "FIREBASE_AUTH_PORT", "9099"
+        buildConfigField "int", "FIREBASE_FIRESTORE_PORT", "8080"
+        buildConfigField "int", "FIREBASE_STORAGE_PORT", "9199"
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField "boolean", "USE_FIREBASE_EMULATOR", "${useFirebaseEmulator}"
+            buildConfigField "boolean", "ENABLE_APP_CHECK", "${enableAppCheckDebug}"
+            buildConfigField "String", "FIREBASE_EMULATOR_HOST", "\"${firebaseEmulatorHost}\""
+            buildConfigField "int", "FIREBASE_AUTH_PORT", "${firebaseAuthPort}"
+            buildConfigField "int", "FIREBASE_FIRESTORE_PORT", "${firebaseFirestorePort}"
+            buildConfigField "int", "FIREBASE_STORAGE_PORT", "${firebaseStoragePort}"
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // AndroidX & Material UI
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'androidx.viewpager2:viewpager2:1.0.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation 'androidx.cardview:cardview:1.0.0'
+
+    // Firebase Android BoM (Java SDK)
+    implementation platform('com.google.firebase:firebase-bom:33.1.2')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+    implementation 'com.google.firebase:firebase-storage'
+    // App Check preparation: Play Integrity for release, Debug provider for QA debug builds
+    implementation 'com.google.firebase:firebase-appcheck-playintegrity'
+    debugImplementation 'com.google.firebase:firebase-appcheck-debug'
+
+    // Google Sign-In
+    implementation 'com.google.android.gms:play-services-auth:21.2.0'
+
+    // Image loading
+    implementation 'com.github.bumptech.glide:glide:4.16.0'
+    annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
+
+    // Unit testing
+    testImplementation 'junit:junit:4.13.2'
+
+    // Android Instrumentation testing
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test:runner:1.5.2'
+    androidTestImplementation 'androidx.test:core:1.5.0'
+}
+

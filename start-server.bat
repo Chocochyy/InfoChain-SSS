@@ -1,6 +1,6 @@
 @echo off
-title InfoChain Mobile Web Server
+title InfoChain Next.js Dev Server
 cd /d "%~dp0"
-echo Memulai InfoChain Mobile Server...
+echo Memulai InfoChain Next.js Development Server...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0server.ps1"
 pause

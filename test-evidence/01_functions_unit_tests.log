@@ -1,0 +1,20 @@
+✔ Central reward table matches Phase 4.2 specification (1.7316ms)
+✔ Report and comment quality validators reject spam, gibberish, and duplicates (1.2618ms)
+✔ 6-tier community levels and separate Trust Reputation work as designed (1.1506ms)
+✔ Reversals deduct points, update counts, and reduce Trust Reputation (18.3508ms)
+✔ H2: Multiple helpful->unmark->helpful cycles preserve balance consistency and Trust Score stability (1.0577ms)
+✔ Reciprocal farming guard detects mutual pair farming within 24h window (0.2908ms)
+✔ H3: Reciprocal confirmation farming detects mutual VALID_CONFIRMATION via counterpartyKey (0.2096ms)
+✔ M1: Missing-IP registration rate-limit fallback never globally throttles public email domains (0.1722ms)
+✔ M2: Disposable domain blocklist is 100% synchronized between Cloud Functions and Android AuthRepository (5.5091ms)
+✔ M3: onInfoDeleted cleanup helpers log errors gracefully and target verified production Storage bucket (1.2048ms)
+✔ Multi-scenario community balance simulation favors genuine value over spam/like farming (0.7082ms)
+✔ Server disposable email and syntax validator covers Phase 5 registration matrix (0.5222ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1447.1889

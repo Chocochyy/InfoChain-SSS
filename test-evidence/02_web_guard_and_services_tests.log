@@ -1,0 +1,39 @@
+=== NODE WEB GUARD & SERVICES UNIT TESTS (exit=0) ===
+[H4 GUARD] Legacy Next.js web app is blocked from connecting to Firebase (projectId=infochain-d7ec7, NODE_ENV=development). Complete web v2 migration and explicitly set NEXT_PUBLIC_ALLOW_LEGACY_WEB_PRODUCTION=true to opt in.
+(node:14852) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/MSI%20THIN/yelin/SSS%20TWS/.idea/InfoChain-SSS/InfoChain-SSS/lib/firebase.js?t=1796695758459 is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\MSI THIN\yelin\SSS TWS\.idea\InfoChain-SSS\InfoChain-SSS\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ H4-1: Guard blocks legacy Next.js connection to infochain-d7ec7 and any non-demo Firebase project by default (2.7817ms)
+✔ H4-2: next.config.js fails closed on production build or production Firebase target without explicit opt-in (2.4208ms)
+✔ H4-3: lib/firebase.js refuses to initialize Firebase App when pointed at infochain-d7ec7 without opt-in (1377.9501ms)
+✔ H4-4: Web storage upload validator resolves audio/webm mismatch and aligns 1:1 with storage.rules (19.4508ms)
+✔ H4-5: Web firestoreService & authService contracts match hardened rules (no client ledger/email writes) (4.2662ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1831.0381
+
+=== LIVE NEXT.JS BUILD FAIL-CLOSED VERIFICATION (expected non-zero exit, actual exit=1) ===
+
+> infochain-sss@2.0.0 build
+> next build
+
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+> Build error occurred
+Error: [H4 GUARD] Blocked legacy Next.js production build/start (phase=phase-production-build, projectId=infochain-d7ec
+7). The legacy Next.js UI has not completed v2 migration to hardened Firestore/Storage rules. After completing web v2 m
+igration, set BOTH ALLOW_LEGACY_WEB_PRODUCTION_BUILD=true and NEXT_PUBLIC_ALLOW_LEGACY_WEB_PRODUCTION=true to opt in.
+    at assertLegacyWebBuildAllowed (C:\Users\MSI THIN\yelin\SSS TWS\.idea\InfoChain-SSS\InfoChain-SSS\lib\legacyWebGuar
+d.js:85:11)
+    at module.exports (C:\Users\MSI THIN\yelin\SSS TWS\.idea\InfoChain-SSS\InfoChain-SSS\next.config.js:13:5)
