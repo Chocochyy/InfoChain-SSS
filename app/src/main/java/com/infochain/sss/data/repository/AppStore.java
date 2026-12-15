@@ -16,10 +16,12 @@ import com.infochain.sss.data.engine.ContributionEngine;
 import com.infochain.sss.data.model.AchievementConfig;
 import com.infochain.sss.data.model.InfoItem;
 import com.infochain.sss.data.model.LedgerTransaction;
+import com.infochain.sss.data.model.PostReport;
 import com.infochain.sss.data.model.ReplyItem;
 import com.infochain.sss.data.model.UserProfile;
 import com.infochain.sss.data.model.UserStatsDoc;
 import com.infochain.sss.util.Constants;
+import com.infochain.sss.util.ContentModerationHelper;
 import com.infochain.sss.util.DateTimeUtils;
 
 import java.util.ArrayList;
@@ -79,12 +81,15 @@ public class AppStore {
     private boolean listenersStarted = false;
 
     private final List<InfoItem> infos = new CopyOnWriteArrayList<>();
+    private final List<PostReport> postReports = new CopyOnWriteArrayList<>();
+    private final Set<String> reportedInfoIdsByMe = Collections.synchronizedSet(new HashSet<>());
     private final Map<String, UserProfile> publicUsers = new HashMap<>();
     private final Map<String, UserStatsDoc> serverStatsMap = new HashMap<>();
     private final Map<String, LedgerTransaction> ledgerMap = new HashMap<>();
     private final Map<String, Map<String, Object>> unlockedAchievements = new HashMap<>();
     private final Set<String> seenUnlockedAchievements = new HashSet<>();
     private boolean achievementsSeeded = false;
+    private boolean authAdminClaim = false;
     private final Map<String, List<ReplyItem>> repliesByInfoId = new ConcurrentHashMap<>();
     private final Map<String, ListenerRegistration> replyRegs = new ConcurrentHashMap<>();
     private final Map<String, Long> lastReplyAtByUser = new HashMap<>();
@@ -102,6 +107,7 @@ public class AppStore {
     private ListenerRegistration userStatsReg;
     private ListenerRegistration ledgerReg;
     private ListenerRegistration achReg;
+    private ListenerRegistration postReportsReg;
 
     private AppStore() {}
 
@@ -182,12 +188,15 @@ public class AppStore {
             stopCloudSync();
             currentProfile = new UserProfile();
             infos.clear();
+            postReports.clear();
+            reportedInfoIdsByMe.clear();
             publicUsers.clear();
             serverStatsMap.clear();
             ledgerMap.clear();
             unlockedAchievements.clear();
             seenUnlockedAchievements.clear();
             achievementsSeeded = false;
+            authAdminClaim = false;
             repliesByInfoId.clear();
             lastReplyAtByUser.clear();
             inFlightOps.clear();
@@ -203,9 +212,31 @@ public class AppStore {
             prefs.edit().putBoolean("is_logged_in", true).apply();
         }
         saveLocalProfile();
+        refreshAdminClaims(user);
         syncCurrentUserToCloud();
         startCloudSync();
         notifyChanged();
+    }
+
+    private void refreshAdminClaims(FirebaseUser user) {
+        if (user == null) {
+            authAdminClaim = false;
+            return;
+        }
+        user.getIdToken(false).addOnSuccessListener(result -> {
+            if (result != null && result.getClaims() != null) {
+                Map<String, Object> claims = result.getClaims();
+                boolean isClaimAdmin = Boolean.TRUE.equals(claims.get("admin"))
+                        || Constants.ROLE_ADMIN.equalsIgnoreCase(String.valueOf(claims.get("role")));
+                if (authAdminClaim != isClaimAdmin) {
+                    authAdminClaim = isClaimAdmin;
+                    if (isClaimAdmin) {
+                        ensurePostReportsSubscription();
+                    }
+                    notifyChanged();
+                }
+            }
+        });
     }
 
     public void signOut(Context context) {
@@ -213,12 +244,15 @@ public class AppStore {
         authRepo.signOut(context);
         currentProfile = new UserProfile();
         infos.clear();
+        postReports.clear();
+        reportedInfoIdsByMe.clear();
         publicUsers.clear();
         serverStatsMap.clear();
         ledgerMap.clear();
         unlockedAchievements.clear();
         seenUnlockedAchievements.clear();
         achievementsSeeded = false;
+        authAdminClaim = false;
         repliesByInfoId.clear();
         lastReplyAtByUser.clear();
         inFlightOps.clear();
@@ -238,6 +272,7 @@ public class AppStore {
         if (userStatsReg != null) { userStatsReg.remove(); userStatsReg = null; }
         if (ledgerReg != null) { ledgerReg.remove(); ledgerReg = null; }
         if (achReg != null) { achReg.remove(); achReg = null; }
+        if (postReportsReg != null) { postReportsReg.remove(); postReportsReg = null; }
         for (ListenerRegistration reg : replyRegs.values()) {
             if (reg != null) reg.remove();
         }
@@ -316,6 +351,15 @@ public class AppStore {
                     if (cloudMe.categories != null && !cloudMe.categories.isEmpty()) {
                         currentProfile.categories = new ArrayList<>(cloudMe.categories);
                     }
+                    boolean wasAdmin = isCurrentUserAdmin();
+                    currentProfile.role = cloudMe.role != null ? cloudMe.role : Constants.ROLE_USER;
+                    currentProfile.disabled = cloudMe.disabled;
+                    currentProfile.disabledReason = cloudMe.disabledReason;
+                    currentProfile.disabledAt = cloudMe.disabledAt;
+                    currentProfile.disabledBy = cloudMe.disabledBy;
+                    if (!wasAdmin && isCurrentUserAdmin()) {
+                        ensurePostReportsSubscription();
+                    }
                     saveLocalProfile();
                 }
                 notifyChanged();
@@ -374,6 +418,34 @@ public class AppStore {
 
             @Override
             public void onError(Exception e) {}
+        });
+
+        ensurePostReportsSubscription();
+    }
+
+    private void ensurePostReportsSubscription() {
+        if (!InfoChainApp.isFirebaseReady() || postReportsReg != null) return;
+        postReportsReg = firestoreRepo.subscribeToPostReports(new FirestoreRepository.DataListener<List<PostReport>>() {
+            @Override
+            public void onData(List<PostReport> data) {
+                postReports.clear();
+                if (data != null) {
+                    postReports.addAll(data);
+                    String meKey = getCurrentUserKey();
+                    for (PostReport r : data) {
+                        if (r != null && r.infoId != null && meKey != null && meKey.equals(r.reporterKey)) {
+                            reportedInfoIdsByMe.add(r.infoId);
+                        }
+                    }
+                }
+                notifyChanged();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                // Non-admins may not have read access to the full postReports queue under strict rules;
+                // ignore silently so regular users still stay Live.
+            }
         });
     }
 
@@ -467,6 +539,121 @@ public class AppStore {
         return new ArrayList<>(infos);
     }
 
+    /**
+     * Returns posts visible in public community feeds (Home, Explore, Updates, Related).
+     * Soft-taken-down posts are excluded from public feeds while remaining visible in
+     * the Admin Dashboard and as redacted notices in the original author's Profile.
+     */
+    public List<InfoItem> getPublicInfos() {
+        List<InfoItem> out = new ArrayList<>();
+        for (InfoItem item : infos) {
+            if (item != null && !item.isTakenDown()) {
+                out.add(item);
+            }
+        }
+        return out;
+    }
+
+    public boolean isCurrentUserAdmin() {
+        return authAdminClaim || (currentProfile != null && currentProfile.isAdmin());
+    }
+
+    public boolean isCurrentUserDisabled() {
+        return currentProfile != null && currentProfile.isDisabled() && !isCurrentUserAdmin();
+    }
+
+    public List<UserProfile> getAllUsers() {
+        List<UserProfile> list = new ArrayList<>(publicUsers.values());
+        Collections.sort(list, (a, b) -> {
+            boolean da = a != null && a.isDisabled();
+            boolean db = b != null && b.isDisabled();
+            if (da != db) return da ? -1 : 1;
+            String na = a != null && a.name != null ? a.name : "";
+            String nb = b != null && b.name != null ? b.name : "";
+            return na.compareToIgnoreCase(nb);
+        });
+        return list;
+    }
+
+    public UserProfile findUserByKey(String userKey) {
+        if (userKey == null || userKey.isEmpty()) return null;
+        return publicUsers.get(userKey);
+    }
+
+    public List<PostReport> getPostReports() {
+        List<PostReport> list = new ArrayList<>(postReports);
+        Collections.sort(list, (a, b) -> Long.compare(b.createdAt, a.createdAt));
+        return list;
+    }
+
+    public List<PostReport> getReportsForInfo(String infoId) {
+        List<PostReport> out = new ArrayList<>();
+        if (infoId == null || infoId.isEmpty()) return out;
+        for (PostReport r : postReports) {
+            if (r != null && infoId.equals(r.infoId)) {
+                out.add(r);
+            }
+        }
+        Collections.sort(out, (a, b) -> Long.compare(b.createdAt, a.createdAt));
+        return out;
+    }
+
+    public int getOpenPostReportsCount() {
+        int count = 0;
+        for (PostReport r : postReports) {
+            if (r != null && r.isOpen()) count++;
+        }
+        return count;
+    }
+
+    public int getTakenDownInfosCount() {
+        int count = 0;
+        for (InfoItem i : infos) {
+            if (i != null && i.isTakenDown()) count++;
+        }
+        return count;
+    }
+
+    public int getDisabledUsersCount() {
+        int count = 0;
+        for (UserProfile u : publicUsers.values()) {
+            if (u != null && u.isDisabled()) count++;
+        }
+        return count;
+    }
+
+    public int getFlaggedOrViolentInfosCount() {
+        int count = 0;
+        for (InfoItem i : infos) {
+            if (i == null || i.isTakenDown()) continue;
+            if (hasOpenReportsForInfo(i.id)
+                    || ContentModerationHelper.analyze(i.title, i.description).isFlagged()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public boolean hasOpenReportsForInfo(String infoId) {
+        if (infoId == null || infoId.isEmpty()) return false;
+        for (PostReport r : postReports) {
+            if (r != null && infoId.equals(r.infoId) && r.isOpen()) return true;
+        }
+        return false;
+    }
+
+    public boolean hasCurrentUserReportedInfo(String infoId) {
+        if (infoId == null || infoId.isEmpty()) return false;
+        if (reportedInfoIdsByMe.contains(infoId)) return true;
+        String meKey = getCurrentUserKey();
+        for (PostReport r : postReports) {
+            if (r != null && infoId.equals(r.infoId) && meKey != null && meKey.equals(r.reporterKey)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public InfoItem findInfoById(String id) {
         if (id == null) return null;
         for (InfoItem item : infos) {
@@ -541,7 +728,7 @@ public class AppStore {
     public int getUnreadUpdatesCount() {
         int count = 0;
         for (InfoItem i : infos) {
-            if (matchesProfile(i) && DateTimeUtils.isInfoActive(i)) count++;
+            if (i != null && !i.isTakenDown() && matchesProfile(i) && DateTimeUtils.isInfoActive(i)) count++;
         }
         return count;
     }
@@ -711,7 +898,21 @@ public class AppStore {
         firestoreRepo.savePublicUser(currentProfile);
     }
 
+    private boolean guardAccountActive(ActionResult cb) {
+        if (isCurrentUserDisabled()) {
+            String reason = currentProfile.disabledReason != null && !currentProfile.disabledReason.trim().isEmpty()
+                    ? " Reason: " + currentProfile.disabledReason.trim()
+                    : "";
+            if (cb != null) {
+                cb.onResult(false, "Your account has been disabled by an administrator." + reason);
+            }
+            return false;
+        }
+        return true;
+    }
+
     public void addInfo(InfoItem item, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         item.author = currentProfile.name;
         item.authorKey = getCurrentUserKey();
         item.authorUid = currentProfile.uid;
@@ -724,10 +925,16 @@ public class AppStore {
         syncCurrentUserToCloud();
         notifyChanged();
 
+        ContentModerationHelper.AnalysisResult modAnalysis =
+                ContentModerationHelper.analyze(item.title, item.description);
+
         firestoreRepo.saveInfo(item, (ok, err) -> {
             if (ok) {
                 if (findInfoById(item.id) == null) {
                     infos.add(0, item);
+                }
+                if (modAnalysis.isFlagged()) {
+                    submitAutoFlagReport(item, modAnalysis);
                 }
                 notifyChanged();
             } else {
@@ -735,14 +942,53 @@ public class AppStore {
                 notifyChanged();
             }
             if (cb != null) {
-                cb.onResult(ok, ok ? "Update posted successfully." : "Could not sync to Firestore: " + (err != null ? err : "check connection"));
+                cb.onResult(ok, ok
+                        ? (modAnalysis.isFlagged()
+                                ? "Update posted and flagged for safety review."
+                                : "Update posted successfully.")
+                        : "Could not sync to Firestore: " + (err != null ? err : "check connection"));
             }
         });
     }
 
+    private void submitAutoFlagReport(InfoItem item, ContentModerationHelper.AnalysisResult analysis) {
+        if (item == null || item.id == null || analysis == null || !analysis.isFlagged()) return;
+        PostReport report = new PostReport();
+        report.id = "pr_auto_" + item.id;
+        report.infoId = item.id;
+        report.infoTitle = item.title;
+        report.infoDescriptionSnapshot = item.description;
+        report.infoCategory = item.category;
+        report.infoLocation = item.location;
+        report.postAuthorName = item.author;
+        report.postAuthorKey = item.authorKey;
+        report.postAuthorUid = item.authorUid;
+        report.reporterName = "Safety Auto-Filter";
+        report.reporterKey = getCurrentUserKey();
+        report.reporterUid = currentProfile.uid;
+        report.reason = analysis.suggestedReason != null && !analysis.suggestedReason.isEmpty()
+                ? analysis.suggestedReason
+                : Constants.REASON_VIOLENCE;
+        report.details = analysis.summary;
+        report.autoFlagged = true;
+        report.severity = analysis.isHighRisk() ? Constants.SEVERITY_HIGH : Constants.SEVERITY_MEDIUM;
+        report.status = Constants.REPORT_STATUS_OPEN;
+        long now = System.currentTimeMillis();
+        report.createdAt = now;
+        report.updatedAt = now;
+
+        upsertLocalReport(report);
+        firestoreRepo.createPostReport(report, null);
+    }
+
     public void editInfo(InfoItem updated, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         if (updated == null || updated.id == null) return;
         InfoItem existing = findInfoById(updated.id);
+        if (existing != null && existing.isTakenDown()) {
+            if (cb != null) cb.onResult(false, "Taken-down posts cannot be edited.");
+            return;
+        }
         if (existing == null || !isOwnContribution(existing.authorUid, existing.authorKey, existing.author)) {
             if (cb != null) cb.onResult(false, "You can only edit your own updates.");
             return;
@@ -821,6 +1067,7 @@ public class AppStore {
     }
 
     public void deleteInfo(String infoId, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         InfoItem target = findInfoById(infoId);
         if (target == null) return;
         if (!isOwnContribution(target.authorUid, target.authorKey, target.author)) {
@@ -849,8 +1096,9 @@ public class AppStore {
     }
 
     public void toggleLikeInfo(String infoId, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         InfoItem item = findInfoById(infoId);
-        if (item == null) return;
+        if (item == null || item.isTakenDown()) return;
         String meKey = getCurrentUserKey();
         if (isOwnContribution(item.authorUid, item.authorKey, item.author)) {
             if (cb != null) cb.onResult(false, "You cannot upvote your own contribution.");
@@ -900,8 +1148,9 @@ public class AppStore {
      * valid comments (+3), helpful/progress replies (+5), and verified resolutions (+10).
      */
     public void markHelpfulInfo(String infoId, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         InfoItem item = findInfoById(infoId);
-        if (item == null) return;
+        if (item == null || item.isTakenDown()) return;
         String meKey = getCurrentUserKey();
         if (isOwnContribution(item.authorUid, item.authorKey, item.author)) {
             if (cb != null) cb.onResult(false, "You cannot mark your own contribution as helpful.");
@@ -952,8 +1201,9 @@ public class AppStore {
      * and issues +3 verifier points and +10 valid report points idempotently.
      */
     public void verifyInfo(String infoId, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         InfoItem item = findInfoById(infoId);
-        if (item == null) return;
+        if (item == null || item.isTakenDown()) return;
         String meKey = getCurrentUserKey();
         if (isOwnContribution(item.authorUid, item.authorKey, item.author)) {
             if (cb != null) cb.onResult(false, "Self-verification is not allowed.");
@@ -999,8 +1249,9 @@ public class AppStore {
     }
 
     public void confirmResolution(String infoId, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         InfoItem item = findInfoById(infoId);
-        if (item == null) return;
+        if (item == null || item.isTakenDown()) return;
         String meKey = getCurrentUserKey();
         if (isOwnContribution(item.authorUid, item.authorKey, item.author)) {
             if (cb != null) cb.onResult(false, "Authors cannot self-confirm resolution.");
@@ -1038,8 +1289,9 @@ public class AppStore {
     }
 
     public void toggleInvalidFlag(String infoId, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         InfoItem item = findInfoById(infoId);
-        if (item == null) return;
+        if (item == null || item.isTakenDown()) return;
         String meKey = getCurrentUserKey();
         if (isOwnContribution(item.authorUid, item.authorKey, item.author)) {
             if (cb != null) cb.onResult(false, "You cannot flag your own report.");
@@ -1084,8 +1336,9 @@ public class AppStore {
     }
 
     public void updateReportLifecycleStatus(String infoId, String nextStatus, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         InfoItem item = findInfoById(infoId);
-        if (item == null) return;
+        if (item == null || item.isTakenDown()) return;
         if (!isOwnContribution(item.authorUid, item.authorKey, item.author)) {
             if (cb != null) cb.onResult(false, "Only the reporter can update report status.");
             return;
@@ -1119,8 +1372,13 @@ public class AppStore {
     }
 
     public void submitReply(String infoId, String rawText, boolean isProgressUpdate, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         InfoItem item = findInfoById(infoId);
         if (item == null) return;
+        if (item.isTakenDown()) {
+            if (cb != null) cb.onResult(false, "Replies are disabled on taken-down posts.");
+            return;
+        }
         String clean = rawText != null ? rawText.trim().replaceAll("\\s+", " ") : "";
 
         if (clean.length() < 10) {
@@ -1212,9 +1470,10 @@ public class AppStore {
     }
 
     public void toggleLikeReply(String infoId, String replyId, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         InfoItem item = findInfoById(infoId);
         ReplyItem rep = findReply(infoId, replyId);
-        if (item == null || rep == null) return;
+        if (item == null || item.isTakenDown() || rep == null) return;
         String meKey = getCurrentUserKey();
         if (isOwnContribution(rep.authorUid, rep.authorKey, rep.author)) {
             if (cb != null) cb.onResult(false, "You cannot upvote your own reply.");
@@ -1263,9 +1522,10 @@ public class AppStore {
     }
 
     public void markHelpfulReply(String infoId, String replyId, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         InfoItem item = findInfoById(infoId);
         ReplyItem rep = findReply(infoId, replyId);
-        if (item == null || rep == null) return;
+        if (item == null || item.isTakenDown() || rep == null) return;
         String meKey = getCurrentUserKey();
         if (isOwnContribution(rep.authorUid, rep.authorKey, rep.author)) {
             if (cb != null) cb.onResult(false, "You cannot mark your own reply as helpful.");
@@ -1315,6 +1575,7 @@ public class AppStore {
     }
 
     public void editReply(String infoId, String replyId, String rawText, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         ReplyItem rep = findReply(infoId, replyId);
         if (rep == null || !isOwnContribution(rep.authorUid, rep.authorKey, rep.author)) {
             if (cb != null) cb.onResult(false, "You can only edit your own replies.");
@@ -1352,6 +1613,7 @@ public class AppStore {
     }
 
     public void deleteReply(String infoId, String replyId, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
         ReplyItem rep = findReply(infoId, replyId);
         if (rep == null || !isOwnContribution(rep.authorUid, rep.authorKey, rep.author)) {
             if (cb != null) cb.onResult(false, "You can only delete your own replies.");
@@ -1378,6 +1640,490 @@ public class AppStore {
         });
     }
 
+    // =========================================================================
+    // Post Reporting & Admin Moderation Actions
+    // =========================================================================
+
+    private void upsertLocalReport(PostReport report) {
+        if (report == null || report.id == null) return;
+        for (int i = 0; i < postReports.size(); i++) {
+            PostReport existing = postReports.get(i);
+            if (existing != null && report.id.equals(existing.id)) {
+                postReports.set(i, report);
+                return;
+            }
+        }
+        postReports.add(0, report);
+    }
+
+    public void submitPostReport(String infoId, String reason, String details, ActionResult cb) {
+        if (!guardAccountActive(cb)) return;
+        InfoItem item = findInfoById(infoId);
+        if (item == null) {
+            if (cb != null) cb.onResult(false, "Post no longer exists.");
+            return;
+        }
+        if (item.isTakenDown()) {
+            if (cb != null) cb.onResult(false, "This post has already been taken down.");
+            return;
+        }
+        if (isOwnContribution(item.authorUid, item.authorKey, item.author)) {
+            if (cb != null) cb.onResult(false, "You cannot report your own post.");
+            return;
+        }
+        if (hasCurrentUserReportedInfo(infoId)) {
+            if (cb != null) cb.onResult(false, "You have already reported this post.");
+            return;
+        }
+        String cleanReason = (reason != null && !reason.trim().isEmpty())
+                ? reason.trim()
+                : Constants.REASON_VIOLENCE;
+        String cleanDetails = details != null ? details.trim() : "";
+        if (cleanDetails.length() > 400) {
+            cleanDetails = cleanDetails.substring(0, 400);
+        }
+
+        String meKey = getCurrentUserKey();
+        String opKey = "report_post:" + infoId + ":" + meKey;
+        if (!inFlightOps.add(opKey)) {
+            if (cb != null) cb.onResult(false, "Submitting report, please wait.");
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        PostReport report = new PostReport();
+        report.id = "pr_" + infoId + "_" + meKey;
+        report.infoId = item.id;
+        report.infoTitle = item.title;
+        report.infoDescriptionSnapshot = item.description;
+        report.infoCategory = item.category;
+        report.infoLocation = item.location;
+        report.postAuthorName = item.author;
+        report.postAuthorKey = item.authorKey;
+        report.postAuthorUid = item.authorUid;
+        report.reporterName = currentProfile.name;
+        report.reporterKey = meKey;
+        report.reporterUid = currentProfile.uid;
+        report.reason = cleanReason;
+        report.details = cleanDetails;
+        report.autoFlagged = false;
+        report.severity = Constants.severityForReason(cleanReason);
+        report.status = Constants.REPORT_STATUS_OPEN;
+        report.createdAt = now;
+        report.updatedAt = now;
+
+        reportedInfoIdsByMe.add(infoId);
+        upsertLocalReport(report);
+        saveLocalProfile();
+        notifyChanged();
+
+        firestoreRepo.createPostReport(report, (ok, err) -> {
+            inFlightOps.remove(opKey);
+            if (!ok) {
+                reportedInfoIdsByMe.remove(infoId);
+                postReports.removeIf(r -> r != null && report.id.equals(r.id));
+                saveLocalProfile();
+                notifyChanged();
+            }
+            if (cb != null) {
+                cb.onResult(ok, ok
+                        ? "Report submitted. Our admin team will review this post."
+                        : "Could not submit report: " + (err != null ? err : "check permissions"));
+            }
+        });
+    }
+
+    public void adminTakedownPost(String infoId, String reason, String triggerReportId, ActionResult cb) {
+        if (!isCurrentUserAdmin()) {
+            if (cb != null) cb.onResult(false, "Admin privileges required.");
+            return;
+        }
+        InfoItem item = findInfoById(infoId);
+        if (item == null) {
+            if (cb != null) cb.onResult(false, "Post not found (it may have already been deleted).");
+            return;
+        }
+        String cleanReason = (reason != null && !reason.trim().isEmpty())
+                ? reason.trim()
+                : "Violates community safety guidelines (violent or harmful content).";
+        long now = System.currentTimeMillis();
+        String adminName = currentProfile.name != null ? currentProfile.name : "Admin";
+        String adminKey = getCurrentUserKey();
+
+        final boolean prevTakenDown = item.takenDown;
+        final String prevModStatus = item.moderationStatus;
+        final String prevLifecycle = item.lifecycleStatus;
+        final String prevReason = item.takedownReason;
+        final String prevBy = item.takenDownBy;
+        final String prevByKey = item.takenDownByKey;
+        final long prevAt = item.takenDownAt;
+        final List<Map<String, Object>> prevHist = item.moderationHistory != null
+                ? new ArrayList<>(item.moderationHistory) : new ArrayList<>();
+
+        Map<String, Object> auditEntry = new HashMap<>();
+        auditEntry.put("action", Constants.ACTION_POST_TAKEN_DOWN);
+        auditEntry.put("reason", cleanReason);
+        auditEntry.put("adminName", adminName);
+        auditEntry.put("adminKey", adminKey);
+        auditEntry.put("timestamp", now);
+
+        List<Map<String, Object>> nextHist = new ArrayList<>(prevHist);
+        nextHist.add(auditEntry);
+
+        item.takenDown = true;
+        item.moderationStatus = Constants.MOD_STATUS_TAKEN_DOWN;
+        item.lifecycleStatus = Constants.STATUS_TAKEN_DOWN;
+        item.takedownReason = cleanReason;
+        item.takenDownBy = adminName;
+        item.takenDownByKey = adminKey;
+        item.takenDownAt = now;
+        item.moderationHistory = nextHist;
+        item.updatedAt = now;
+
+        Map<String, Object> patch = new HashMap<>();
+        patch.put("takenDown", true);
+        patch.put("moderationStatus", Constants.MOD_STATUS_TAKEN_DOWN);
+        patch.put("lifecycleStatus", Constants.STATUS_TAKEN_DOWN);
+        patch.put("takedownReason", cleanReason);
+        patch.put("takenDownBy", adminName);
+        patch.put("takenDownByKey", adminKey);
+        patch.put("takenDownAt", now);
+        patch.put("moderationHistory", nextHist);
+        patch.put("updatedAt", now);
+        notifyChanged();
+
+        firestoreRepo.updateInfoFields(infoId, patch, null, (ok, err) -> {
+            if (ok) {
+                resolveReportsForInfo(infoId, triggerReportId, Constants.REPORT_STATUS_TAKEN_DOWN,
+                        Constants.ACTION_POST_TAKEN_DOWN, cleanReason);
+            } else {
+                item.takenDown = prevTakenDown;
+                item.moderationStatus = prevModStatus;
+                item.lifecycleStatus = prevLifecycle;
+                item.takedownReason = prevReason;
+                item.takenDownBy = prevBy;
+                item.takenDownByKey = prevByKey;
+                item.takenDownAt = prevAt;
+                item.moderationHistory = prevHist;
+                notifyChanged();
+            }
+            if (cb != null) {
+                cb.onResult(ok, ok
+                        ? "Post taken down and hidden from public feeds."
+                        : "Takedown failed: " + (err != null ? err : "check Firestore admin rules"));
+            }
+        });
+    }
+
+    public void adminRestorePost(String infoId, String note, ActionResult cb) {
+        if (!isCurrentUserAdmin()) {
+            if (cb != null) cb.onResult(false, "Admin privileges required.");
+            return;
+        }
+        InfoItem item = findInfoById(infoId);
+        if (item == null) {
+            if (cb != null) cb.onResult(false, "Post not found.");
+            return;
+        }
+        String cleanNote = (note != null && !note.trim().isEmpty())
+                ? note.trim()
+                : "Restored after admin review.";
+        long now = System.currentTimeMillis();
+        String adminName = currentProfile.name != null ? currentProfile.name : "Admin";
+        String adminKey = getCurrentUserKey();
+
+        final boolean prevTakenDown = item.takenDown;
+        final String prevModStatus = item.moderationStatus;
+        final String prevLifecycle = item.lifecycleStatus;
+        final String prevReason = item.takedownReason;
+        final List<Map<String, Object>> prevHist = item.moderationHistory != null
+                ? new ArrayList<>(item.moderationHistory) : new ArrayList<>();
+
+        Map<String, Object> auditEntry = new HashMap<>();
+        auditEntry.put("action", Constants.ACTION_POST_RESTORED);
+        auditEntry.put("reason", cleanNote);
+        auditEntry.put("adminName", adminName);
+        auditEntry.put("adminKey", adminKey);
+        auditEntry.put("timestamp", now);
+
+        List<Map<String, Object>> nextHist = new ArrayList<>(prevHist);
+        nextHist.add(auditEntry);
+
+        String restoredLifecycle = item.verified || item.getConfirmCount() > 0
+                ? Constants.STATUS_CONFIRMED
+                : Constants.STATUS_OPEN;
+
+        item.takenDown = false;
+        item.moderationStatus = Constants.MOD_STATUS_ACTIVE;
+        item.lifecycleStatus = restoredLifecycle;
+        item.takedownReason = null;
+        item.moderationHistory = nextHist;
+        item.updatedAt = now;
+
+        Map<String, Object> patch = new HashMap<>();
+        patch.put("takenDown", false);
+        patch.put("moderationStatus", Constants.MOD_STATUS_ACTIVE);
+        patch.put("lifecycleStatus", restoredLifecycle);
+        patch.put("takedownReason", null);
+        patch.put("moderationHistory", nextHist);
+        patch.put("updatedAt", now);
+        notifyChanged();
+
+        firestoreRepo.updateInfoFields(infoId, patch, null, (ok, err) -> {
+            if (!ok) {
+                item.takenDown = prevTakenDown;
+                item.moderationStatus = prevModStatus;
+                item.lifecycleStatus = prevLifecycle;
+                item.takedownReason = prevReason;
+                item.moderationHistory = prevHist;
+                notifyChanged();
+            }
+            if (cb != null) {
+                cb.onResult(ok, ok
+                        ? "Post restored to community feeds."
+                        : "Restore failed: " + (err != null ? err : "check Firestore admin rules"));
+            }
+        });
+    }
+
+    public void adminDeletePostPermanently(String infoId, String reason, String triggerReportId, ActionResult cb) {
+        if (!isCurrentUserAdmin()) {
+            if (cb != null) cb.onResult(false, "Admin privileges required.");
+            return;
+        }
+        InfoItem target = findInfoById(infoId);
+        if (target == null) {
+            if (cb != null) cb.onResult(false, "Post not found.");
+            return;
+        }
+        String cleanReason = (reason != null && !reason.trim().isEmpty())
+                ? reason.trim()
+                : "Permanently removed by admin for severe policy violation.";
+        int idx = infos.indexOf(target);
+        infos.remove(target);
+        repliesByInfoId.remove(infoId);
+        notifyChanged();
+
+        firestoreRepo.deleteInfo(infoId, (ok, err) -> {
+            if (ok) {
+                if (target.mediaUrl != null) storageRepo.deleteByUrl(target.mediaUrl);
+                if (target.audioUrl != null) storageRepo.deleteByUrl(target.audioUrl);
+                if (target.videoUrl != null) storageRepo.deleteByUrl(target.videoUrl);
+                resolveReportsForInfo(infoId, triggerReportId, Constants.REPORT_STATUS_TAKEN_DOWN,
+                        Constants.ACTION_POST_DELETED, cleanReason);
+            } else {
+                int restoreIdx = Math.max(0, Math.min(idx, infos.size()));
+                infos.add(restoreIdx, target);
+                notifyChanged();
+            }
+            if (cb != null) {
+                cb.onResult(ok, ok
+                        ? "Post permanently deleted."
+                        : "Permanent delete failed: " + (err != null ? err : "check Firestore admin rules"));
+            }
+        });
+    }
+
+    public void adminSetUserDisabled(
+            String userKey,
+            boolean disabled,
+            String reason,
+            String triggerReportId,
+            ActionResult cb) {
+        if (!isCurrentUserAdmin()) {
+            if (cb != null) cb.onResult(false, "Admin privileges required.");
+            return;
+        }
+        if (userKey == null || userKey.trim().isEmpty()) {
+            if (cb != null) cb.onResult(false, "Invalid user account.");
+            return;
+        }
+        if (userKey.equals(getCurrentUserKey())) {
+            if (cb != null) cb.onResult(false, "You cannot disable your own administrator account.");
+            return;
+        }
+        UserProfile target = publicUsers.get(userKey);
+        if (target != null && target.isAdmin()) {
+            if (cb != null) cb.onResult(false, "Administrator accounts cannot be disabled here.");
+            return;
+        }
+
+        String cleanReason = disabled
+                ? ((reason != null && !reason.trim().isEmpty())
+                        ? reason.trim()
+                        : "Account suspended by admin due to violent or abusive content.")
+                : null;
+        String adminName = currentProfile.name != null ? currentProfile.name : "Admin";
+        String adminKey = getCurrentUserKey();
+        long now = System.currentTimeMillis();
+
+        final boolean prevDisabled = target != null && target.disabled;
+        final String prevReason = target != null ? target.disabledReason : null;
+        final long prevAt = target != null ? target.disabledAt : 0L;
+        final String prevBy = target != null ? target.disabledBy : null;
+
+        if (target != null) {
+            target.disabled = disabled;
+            target.disabledReason = cleanReason;
+            target.disabledAt = disabled ? now : 0L;
+            target.disabledBy = disabled ? adminName : null;
+            notifyChanged();
+        }
+
+        firestoreRepo.adminSetUserDisabled(userKey, disabled, cleanReason, adminName, adminKey, (ok, err) -> {
+            if (ok && disabled && triggerReportId != null && !triggerReportId.isEmpty()) {
+                adminUpdateReportStatus(triggerReportId, Constants.REPORT_STATUS_TAKEN_DOWN,
+                        Constants.ACTION_ACCOUNT_DISABLED, cleanReason, null);
+            } else if (!ok && target != null) {
+                target.disabled = prevDisabled;
+                target.disabledReason = prevReason;
+                target.disabledAt = prevAt;
+                target.disabledBy = prevBy;
+                notifyChanged();
+            }
+            if (cb != null) {
+                cb.onResult(ok, ok
+                        ? (disabled ? "Account disabled." : "Account reactivated.")
+                        : "Account update failed: " + (err != null ? err : "check Firestore admin rules"));
+            }
+        });
+    }
+
+    public void adminTakedownAndDisableAuthor(
+            String infoId,
+            String reason,
+            String triggerReportId,
+            ActionResult cb) {
+        if (!isCurrentUserAdmin()) {
+            if (cb != null) cb.onResult(false, "Admin privileges required.");
+            return;
+        }
+        InfoItem item = findInfoById(infoId);
+        String authorKey = item != null ? item.authorKey : null;
+        if (authorKey == null && triggerReportId != null) {
+            for (PostReport r : postReports) {
+                if (r != null && triggerReportId.equals(r.id)) {
+                    authorKey = r.postAuthorKey;
+                    break;
+                }
+            }
+        }
+        final String finalAuthorKey = authorKey;
+        if (item != null && !item.isTakenDown()) {
+            adminTakedownPost(infoId, reason, triggerReportId, (tdOk, tdMsg) -> {
+                if (!tdOk) {
+                    if (cb != null) cb.onResult(false, tdMsg);
+                    return;
+                }
+                if (finalAuthorKey == null || finalAuthorKey.isEmpty()) {
+                    if (cb != null) cb.onResult(true, "Post taken down (author account key unavailable).");
+                    return;
+                }
+                adminSetUserDisabled(finalAuthorKey, true, reason, null, (disOk, disMsg) -> {
+                    if (disOk) {
+                        resolveReportsForInfo(infoId, triggerReportId, Constants.REPORT_STATUS_TAKEN_DOWN,
+                                Constants.ACTION_TAKEDOWN_AND_DISABLE, reason);
+                    }
+                    if (cb != null) {
+                        cb.onResult(disOk, disOk
+                                ? "Post taken down and author account disabled."
+                                : "Post taken down, but disabling author failed: " + disMsg);
+                    }
+                });
+            });
+        } else if (finalAuthorKey != null && !finalAuthorKey.isEmpty()) {
+            adminSetUserDisabled(finalAuthorKey, true, reason, triggerReportId, cb);
+        } else {
+            if (cb != null) cb.onResult(false, "Target post and author could not be found.");
+        }
+    }
+
+    public void adminUpdateReportStatus(
+            String reportId,
+            String nextStatus,
+            String actionTaken,
+            String resolutionNote,
+            ActionResult cb) {
+        if (!isCurrentUserAdmin()) {
+            if (cb != null) cb.onResult(false, "Admin privileges required.");
+            return;
+        }
+        if (reportId == null || reportId.isEmpty()) return;
+
+        PostReport target = null;
+        for (PostReport r : postReports) {
+            if (r != null && reportId.equals(r.id)) {
+                target = r;
+                break;
+            }
+        }
+        long now = System.currentTimeMillis();
+        String adminName = currentProfile.name != null ? currentProfile.name : "Admin";
+        String adminKey = getCurrentUserKey();
+
+        Map<String, Object> patch = new HashMap<>();
+        patch.put("status", nextStatus);
+        patch.put("actionTaken", actionTaken != null ? actionTaken : Constants.ACTION_NONE);
+        patch.put("reviewedBy", adminName);
+        patch.put("reviewedByKey", adminKey);
+        patch.put("reviewedAt", now);
+        patch.put("updatedAt", now);
+        if (resolutionNote != null) {
+            patch.put("resolutionNote", resolutionNote.trim());
+        }
+
+        final PostReport finalTarget = target;
+        final String prevStatus = target != null ? target.status : null;
+        final String prevAction = target != null ? target.actionTaken : null;
+        final String prevNote = target != null ? target.resolutionNote : null;
+        if (target != null) {
+            target.status = nextStatus;
+            target.actionTaken = actionTaken != null ? actionTaken : Constants.ACTION_NONE;
+            target.reviewedBy = adminName;
+            target.reviewedByKey = adminKey;
+            target.reviewedAt = now;
+            target.updatedAt = now;
+            if (resolutionNote != null) target.resolutionNote = resolutionNote.trim();
+            notifyChanged();
+        }
+
+        firestoreRepo.updatePostReport(reportId, patch, (ok, err) -> {
+            if (!ok && finalTarget != null) {
+                finalTarget.status = prevStatus;
+                finalTarget.actionTaken = prevAction;
+                finalTarget.resolutionNote = prevNote;
+                notifyChanged();
+            }
+            if (cb != null) {
+                cb.onResult(ok, ok
+                        ? "Report status updated."
+                        : "Could not update report: " + (err != null ? err : "check Firestore admin rules"));
+            }
+        });
+    }
+
+    private void resolveReportsForInfo(
+            String infoId,
+            String triggerReportId,
+            String nextStatus,
+            String actionTaken,
+            String note) {
+        Set<String> idsToResolve = new HashSet<>();
+        if (triggerReportId != null && !triggerReportId.isEmpty()) {
+            idsToResolve.add(triggerReportId);
+        }
+        if (infoId != null && !infoId.isEmpty()) {
+            for (PostReport r : postReports) {
+                if (r != null && infoId.equals(r.infoId) && r.isOpen()) {
+                    idsToResolve.add(r.id);
+                }
+            }
+        }
+        for (String rid : idsToResolve) {
+            adminUpdateReportStatus(rid, nextStatus, actionTaken, note, null);
+        }
+    }
+
     private void loadLocalProfile() {
         if (prefs == null) return;
         currentProfile.name = prefs.getString("profile_name", "Guest User");
@@ -1386,11 +2132,20 @@ public class AppStore {
         currentProfile.location = prefs.getString("profile_location", "Cikarang");
         currentProfile.timePreference = prefs.getString("profile_time", "Any time");
         currentProfile.avatarUrl = prefs.getString("profile_avatar", null);
+        currentProfile.role = prefs.getString("profile_role", Constants.ROLE_USER);
+        currentProfile.disabled = prefs.getBoolean("profile_disabled", false);
+        currentProfile.disabledReason = prefs.getString("profile_disabled_reason", null);
+        currentProfile.disabledAt = prefs.getLong("profile_disabled_at", 0L);
         Set<String> cats = prefs.getStringSet("profile_cats", null);
         if (cats != null) {
             currentProfile.categories = new ArrayList<>(cats);
         } else {
             currentProfile.categories = new ArrayList<>(Arrays.asList("Road Closure", "Flood & Weather", "Accident"));
+        }
+        Set<String> reported = prefs.getStringSet("reported_info_ids", null);
+        reportedInfoIdsByMe.clear();
+        if (reported != null) {
+            reportedInfoIdsByMe.addAll(reported);
         }
         currentProfile.userKey = Constants.userKeyFor(currentProfile.name, currentProfile.email);
     }
@@ -1404,7 +2159,12 @@ public class AppStore {
                 .putString("profile_location", currentProfile.location)
                 .putString("profile_time", currentProfile.timePreference)
                 .putString("profile_avatar", currentProfile.avatarUrl)
+                .putString("profile_role", currentProfile.role != null ? currentProfile.role : Constants.ROLE_USER)
+                .putBoolean("profile_disabled", currentProfile.disabled)
+                .putString("profile_disabled_reason", currentProfile.disabledReason)
+                .putLong("profile_disabled_at", currentProfile.disabledAt)
                 .putStringSet("profile_cats", new HashSet<>(currentProfile.categories != null ? currentProfile.categories : Collections.emptyList()))
+                .putStringSet("reported_info_ids", new HashSet<>(reportedInfoIdsByMe))
                 .apply();
     }
 }

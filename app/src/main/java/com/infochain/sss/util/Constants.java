@@ -31,6 +31,70 @@ public final class Constants {
     public static final String STATUS_RESOLVED = "RESOLVED";
     public static final String STATUS_INVALID = "INVALID";
     public static final String STATUS_EXPIRED = "EXPIRED";
+    public static final String STATUS_TAKEN_DOWN = "TAKEN_DOWN";
+
+    // User Roles
+    public static final String ROLE_USER = "user";
+    public static final String ROLE_ADMIN = "admin";
+
+    // Post Moderation Statuses
+    public static final String MOD_STATUS_ACTIVE = "ACTIVE";
+    public static final String MOD_STATUS_TAKEN_DOWN = "TAKEN_DOWN";
+
+    // Issue / Abuse Report Statuses
+    public static final String REPORT_STATUS_OPEN = "OPEN";
+    public static final String REPORT_STATUS_UNDER_REVIEW = "UNDER_REVIEW";
+    public static final String REPORT_STATUS_TAKEN_DOWN = "TAKEN_DOWN";
+    public static final String REPORT_STATUS_DISMISSED = "DISMISSED";
+
+    // Issue / Abuse Report Severity
+    public static final String SEVERITY_HIGH = "HIGH";
+    public static final String SEVERITY_MEDIUM = "MEDIUM";
+    public static final String SEVERITY_LOW = "LOW";
+
+    // Admin Moderation Action Codes
+    public static final String ACTION_NONE = "NONE";
+    public static final String ACTION_POST_TAKEN_DOWN = "POST_TAKEN_DOWN";
+    public static final String ACTION_POST_RESTORED = "POST_RESTORED";
+    public static final String ACTION_POST_DELETED = "POST_DELETED";
+    public static final String ACTION_ACCOUNT_DISABLED = "ACCOUNT_DISABLED";
+    public static final String ACTION_ACCOUNT_REACTIVATED = "ACCOUNT_REACTIVATED";
+    public static final String ACTION_TAKEDOWN_AND_DISABLE = "TAKEDOWN_AND_DISABLE";
+    public static final String ACTION_DISMISSED = "DISMISSED";
+
+    // Standardized Post Report Reasons
+    public static final String REASON_VIOLENCE = "Violence or Physical Threats";
+    public static final String REASON_HARASSMENT = "Harassment or Hate Speech";
+    public static final String REASON_GRAPHIC = "Graphic or Disturbing Content";
+    public static final String REASON_MISINFO = "Dangerous Misinformation / Hoax";
+    public static final String REASON_SPAM = "Spam or Scam";
+    public static final String REASON_OTHER = "Other Policy Violation";
+
+    public static final String[] POST_REPORT_REASONS = {
+            REASON_VIOLENCE,
+            REASON_HARASSMENT,
+            REASON_GRAPHIC,
+            REASON_MISINFO,
+            REASON_SPAM,
+            REASON_OTHER
+    };
+
+    public static String severityForReason(String reason) {
+        if (REASON_VIOLENCE.equals(reason) || REASON_GRAPHIC.equals(reason)) {
+            return SEVERITY_HIGH;
+        }
+        if (REASON_HARASSMENT.equals(reason) || REASON_MISINFO.equals(reason)) {
+            return SEVERITY_MEDIUM;
+        }
+        return SEVERITY_LOW;
+    }
+
+    public static String reportStatusLabel(String status) {
+        if (REPORT_STATUS_UNDER_REVIEW.equals(status)) return "Under Review";
+        if (REPORT_STATUS_TAKEN_DOWN.equals(status)) return "Actioned";
+        if (REPORT_STATUS_DISMISSED.equals(status)) return "Dismissed";
+        return "Open";
+    }
 
     // Resolution Verification Types
     public static final String RESOLUTION_NONE = "NONE";
@@ -158,6 +222,7 @@ public final class Constants {
     }
 
     public static String lifecycleLabel(String status, String resolutionType) {
+        if (STATUS_TAKEN_DOWN.equals(status)) return "Taken Down";
         if (STATUS_INVALID.equals(status)) return "Invalid";
         if (STATUS_RESOLVED.equals(status)) {
             if (RESOLUTION_OFFICIAL.equals(resolutionType)) return "Officially Resolved";

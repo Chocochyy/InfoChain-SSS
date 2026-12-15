@@ -94,7 +94,12 @@ public class AuthActivity extends AppCompatActivity {
         store = AppStore.getInstance();
 
         if (store.isLoggedIn()) {
-            if (store.isVerifiedSession()) {
+            if (store.isCurrentUserDisabled()) {
+                Intent disabledIntent = new Intent(this, AccountDisabledActivity.class);
+                disabledIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(disabledIntent);
+                finish();
+            } else if (store.isVerifiedSession()) {
                 openMain();
             } else {
                 openEmailVerification();

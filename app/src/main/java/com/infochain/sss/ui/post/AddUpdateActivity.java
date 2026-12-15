@@ -1,8 +1,10 @@
 package com.infochain.sss.ui.post;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -35,7 +37,9 @@ import com.infochain.sss.R;
 import com.infochain.sss.data.model.InfoItem;
 import com.infochain.sss.data.repository.AppStore;
 import com.infochain.sss.data.repository.StorageRepository;
+import com.infochain.sss.ui.auth.AccountDisabledActivity;
 import com.infochain.sss.util.Constants;
+import com.infochain.sss.util.ContentModerationHelper;
 import com.infochain.sss.util.DateTimeUtils;
 import com.infochain.sss.util.ReportFormValidator;
 
@@ -155,6 +159,13 @@ public class AddUpdateActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (store.isCurrentUserDisabled()) {
+            Intent intent = new Intent(this, AccountDisabledActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_add_update);
 
         tilTitle = findViewById(R.id.tilAddTitle);
@@ -500,6 +511,28 @@ public class AddUpdateActivity extends AppCompatActivity {
             return;
         }
 
+        if (isSubmitting) {
+            return;
+        }
+
+        // Content safety screening: warn user on violent/abusive language and auto-flag for Admin review
+        ContentModerationHelper.AnalysisResult modAnalysis = ContentModerationHelper.analyze(title, desc);
+        if (modAnalysis.isFlagged()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("\u26A0 Community Safety Warning")
+                    .setMessage("Your post appears to contain violent or harmful content (" + modAnalysis.summary + ").\n\n"
+                            + "Posts violating InfoChain safety guidelines are automatically flagged for Admin moderation and may be taken down or result in account suspension.\n\n"
+                            + "Please edit your post to keep community updates safe, or continue only if this is a legitimate local safety notice.")
+                    .setPositiveButton("Edit Post", (d, w) -> etDesc.requestFocus())
+                    .setNegativeButton("Submit for Admin Review", (d, w) -> proceedSubmitUpdate(title, audience, location, desc))
+                    .show();
+            return;
+        }
+
+        proceedSubmitUpdate(title, audience, location, desc);
+    }
+
+    private void proceedSubmitUpdate(String title, String audience, String location, String desc) {
         if (isSubmitting) {
             return;
         }

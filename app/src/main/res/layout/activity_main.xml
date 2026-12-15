@@ -65,6 +65,41 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Admin Moderation Shortcut (visible to Admins only) -->
+            <FrameLayout
+                android:id="@+id/btnTopAdmin"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_top_icon_btn"
+                android:clickable="true"
+                android:contentDescription="Admin Moderation Dashboard"
+                android:focusable="true"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_shield"
+                    app:tint="@color/white" />
+
+                <TextView
+                    android:id="@+id/tvTopAdminBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="16dp"
+                    android:layout_gravity="top|end"
+                    android:background="@drawable/bg_badge_urgent"
+                    android:gravity="center"
+                    android:minWidth="16dp"
+                    android:paddingHorizontal="4dp"
+                    android:text="0"
+                    android:textColor="@color/coral_text"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </FrameLayout>
+
             <!-- Search Action -->
             <FrameLayout
                 android:id="@+id/btnTopSearch"

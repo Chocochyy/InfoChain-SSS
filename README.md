@@ -16,7 +16,11 @@ Native Android application for **InfoChain**, a local community updates network 
   - **Profile:** Avatar upload, display name, area, time preference, category interests, and personal report history.
 - **Rich Media Reports:** Post local updates with photo capture/gallery picker, audio recording, or video recording, with media upload support via Cloudinary (unsigned preset) or Firebase Storage.
 - **Authentication & Verification:** Email/Password sign-up with email verification screen (`EmailVerificationActivity`) and Google Sign-In via Firebase Authentication.
-- **Community Verification & Lifecycle:** Report statuses (`OPEN`, `CONFIRMED`, `IN_PROGRESS`, `RESOLVED`, `INVALID`, `EXPIRED`), peer replies, confirmations, and helpful marks.
+- **Community Verification & Lifecycle:** Report statuses (`OPEN`, `CONFIRMED`, `IN_PROGRESS`, `RESOLVED`, `INVALID`, `EXPIRED`, `TAKEN_DOWN`), peer replies, confirmations, and helpful marks.
+- **Post Reporting & Safety Moderation:**
+  - Users can report violent, abusive, graphic, or harmful posts directly from feed cards (`InfoAdapter`) or post details (`UpdateDetailActivity`) with standardized violation reasons and details.
+  - Pre-submission safety screening (`ContentModerationHelper`) warns users drafting violent/abusive content and automatically flags submitted risky posts to the Admin Moderation queue.
+  - **Admin Moderation Dashboard (`AdminDashboardActivity`):** Accessible from the top bar shield icon and Profile tab for admin accounts (`users/{userKey}.role == "admin"` or Firebase Auth `admin: true` claim). Admins can review issue/violence reports, perform **soft takedowns** (hiding posts from public feeds, redacting author view, and recording an audit trail), **restore** or **permanently delete** posts, and **disable or reactivate** offending user accounts (`AccountDisabledActivity` immediately locks out disabled accounts).
 
 ---
 
@@ -114,7 +118,7 @@ To install directly onto a connected Android device via ADB:
 
 ## Testing
 
-Run the local JUnit 4 unit test suite (`ContributionEngineTest`, `ModelAndUtilTest`):
+Run the local JUnit 4 unit test suite (`ContributionEngineTest`, `ModelAndUtilTest`, `ModerationTest`):
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -142,15 +146,16 @@ InfoChain-SSS/
 │       │   │   ├── InfoChainApp.java    # Application bootstrap (Firebase + AppStore)
 │       │   │   ├── data/
 │       │   │   │   ├── engine/          # ContributionEngine (points, levels, achievements)
-│       │   │   │   ├── model/           # InfoItem, ReplyItem, UserProfile, LedgerTransaction, ...
+│       │   │   │   ├── model/           # InfoItem, PostReport, ReplyItem, UserProfile, ...
 │       │   │   │   └── repository/      # AppStore, AuthRepository, FirestoreRepository, StorageRepository
 │       │   │   ├── ui/
-│       │   │   │   ├── auth/            # AuthActivity, EmailVerificationActivity
+│       │   │   │   ├── admin/           # AdminDashboardActivity (reports, takedowns, account disable)
+│       │   │   │   ├── auth/            # AuthActivity, EmailVerificationActivity, AccountDisabledActivity
 │       │   │   │   ├── main/            # MainActivity + Home, Explore, Ranking, Updates, Profile fragments
-│       │   │   │   ├── post/            # AddUpdateActivity (camera/audio/video capture)
-│       │   │   │   ├── detail/          # UpdateDetailActivity (replies, confirmations, media)
-│       │   │   │   └── common/          # InfoAdapter
-│       │   │   └── util/                # Constants, DateTimeUtils, ReportFormValidator, UiUtils
+│       │   │   │   ├── post/            # AddUpdateActivity (camera/audio/video capture + safety check)
+│       │   │   │   ├── detail/          # UpdateDetailActivity (replies, confirmations, post reporting)
+│       │   │   │   └── common/          # InfoAdapter, PostReportDialogHelper
+│       │   │   └── util/                # Constants, ContentModerationHelper, DateTimeUtils, ReportFormValidator, UiUtils
 │       │   └── res/                     # XML layouts, drawables, menus, colors, strings, themes
 │       ├── debug/                       # Debug App Check & network security config
 │       ├── release/                     # Release Play Integrity App Check
@@ -163,3 +168,15 @@ InfoChain-SSS/
 ├── gradlew / gradlew.bat                # Gradle Wrapper scripts
 └── README.md
 ```
+
+---
+
+## Admin Setup & Firestore Security Rules
+
+1. **Grant Admin Access:** In Firebase Console → Firestore Database → `users/{userKey}`, add string field `role: "admin"` on your admin user document (or set Firebase Auth custom claim `{ "admin": true }`).
+2. **Firestore Security Rules for Moderation:** Ensure your Firebase project's Firestore Rules include:
+   - `isAdmin()`: `request.auth.token.admin == true || get(/databases/$(database)/documents/users/$(myUserKey())).data.role == 'admin'`
+   - `isNotDisabled()`: `!(get(/databases/$(database)/documents/users/$(myUserKey())).data.get('disabled', false) == true)`
+   - `postReports/{reportId}`: `allow create: if isVerifiedUser() && isNotDisabled() && request.resource.data.reporterUid == request.auth.uid;` and `allow read, update, delete: if isAdmin();` (plus `allow read: if isVerifiedUser() && resource.data.reporterUid == request.auth.uid;`)
+   - `infos/{infoId}`: allow admins (`isAdmin()`) to `update` moderation fields (`takenDown`, `moderationStatus`, `lifecycleStatus`, `takedownReason`, `takenDownBy`, `takenDownByKey`, `takenDownAt`, `moderationHistory`, `updatedAt`, `serverUpdatedAt`) and `delete` posts.
+   - `users/{userKey}`: allow admins (`isAdmin()`) to `update` account suspension fields (`disabled`, `disabledReason`, `disabledAt`, `disabledBy`, `disabledByKey`, `updatedAt`, `serverUpdatedAt`) while preventing non-admins from modifying `role` or `disabled*`.

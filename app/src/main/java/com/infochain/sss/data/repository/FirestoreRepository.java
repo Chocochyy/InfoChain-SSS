@@ -11,6 +11,7 @@ import com.google.firebase.firestore.SetOptions;
 import com.infochain.sss.InfoChainApp;
 import com.infochain.sss.data.model.InfoItem;
 import com.infochain.sss.data.model.LedgerTransaction;
+import com.infochain.sss.data.model.PostReport;
 import com.infochain.sss.data.model.ReplyItem;
 import com.infochain.sss.data.model.UserProfile;
 import com.infochain.sss.data.model.UserStatsDoc;
@@ -301,5 +302,95 @@ public class FirestoreRepository {
 
     public static Object deleteFieldSentinel() {
         return FieldValue.delete();
+    }
+
+    // =========================================================================
+    // Moderation: Post Reports (`postReports/{reportId}`) & User Disable Status
+    // =========================================================================
+
+    public ListenerRegistration subscribeToPostReports(DataListener<List<PostReport>> listener) {
+        FirebaseFirestore db = db();
+        if (db == null) return null;
+        return db.collection("postReports")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .addSnapshotListener((snap, err) -> {
+                    if (err != null) {
+                        Log.w(TAG, "subscribeToPostReports error: " + err.getMessage());
+                        listener.onError(err);
+                        return;
+                    }
+                    List<PostReport> list = new ArrayList<>();
+                    if (snap != null) {
+                        for (DocumentSnapshot d : snap.getDocuments()) {
+                            list.add(PostReport.fromMap(d.getId(), d.getData()));
+                        }
+                    }
+                    listener.onData(list);
+                });
+    }
+
+    public void createPostReport(PostReport report, CompletionCallback cb) {
+        FirebaseFirestore db = db();
+        if (db == null || report == null || report.id == null) {
+            if (cb != null) cb.onComplete(false, "Firebase unavailable");
+            return;
+        }
+        Map<String, Object> data = report.toMap();
+        data.put("serverCreatedAt", FieldValue.serverTimestamp());
+        data.put("serverUpdatedAt", FieldValue.serverTimestamp());
+        db.collection("postReports").document(report.id)
+                .set(data)
+                .addOnSuccessListener(v -> { if (cb != null) cb.onComplete(true, null); })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "createPostReport failed for " + report.id, e);
+                    if (cb != null) cb.onComplete(false, e.getMessage());
+                });
+    }
+
+    public void updatePostReport(String reportId, Map<String, Object> fields, CompletionCallback cb) {
+        FirebaseFirestore db = db();
+        if (db == null || reportId == null || fields == null) {
+            if (cb != null) cb.onComplete(false, "Firebase unavailable");
+            return;
+        }
+        Map<String, Object> updateData = new HashMap<>(fields);
+        updateData.put("serverUpdatedAt", FieldValue.serverTimestamp());
+        db.collection("postReports").document(reportId)
+                .update(updateData)
+                .addOnSuccessListener(v -> { if (cb != null) cb.onComplete(true, null); })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "updatePostReport failed for " + reportId, e);
+                    if (cb != null) cb.onComplete(false, e.getMessage());
+                });
+    }
+
+    public void adminSetUserDisabled(
+            String userKey,
+            boolean disabled,
+            String reason,
+            String adminName,
+            String adminKey,
+            CompletionCallback cb) {
+        FirebaseFirestore db = db();
+        if (db == null || userKey == null || userKey.isEmpty()) {
+            if (cb != null) cb.onComplete(false, "Firebase unavailable");
+            return;
+        }
+        Map<String, Object> updateData = new HashMap<>();
+        updateData.put("disabled", disabled);
+        updateData.put("disabledReason", disabled ? (reason != null ? reason.trim() : "") : null);
+        updateData.put("disabledAt", disabled ? System.currentTimeMillis() : 0L);
+        updateData.put("disabledBy", disabled ? (adminName != null ? adminName : "Admin") : null);
+        updateData.put("disabledByKey", disabled ? adminKey : null);
+        updateData.put("updatedAt", System.currentTimeMillis());
+        updateData.put("serverUpdatedAt", FieldValue.serverTimestamp());
+
+        db.collection("users").document(userKey)
+                .update(updateData)
+                .addOnSuccessListener(v -> { if (cb != null) cb.onComplete(true, null); })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "adminSetUserDisabled failed for " + userKey, e);
+                    if (cb != null) cb.onComplete(false, e.getMessage());
+                });
     }
 }

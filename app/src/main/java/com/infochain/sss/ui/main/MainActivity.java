@@ -25,6 +25,8 @@ import com.infochain.sss.data.model.AchievementConfig;
 import com.infochain.sss.data.model.UserProfile;
 import com.infochain.sss.data.repository.AppStore;
 import com.infochain.sss.data.repository.StorageRepository;
+import com.infochain.sss.ui.admin.AdminDashboardActivity;
+import com.infochain.sss.ui.auth.AccountDisabledActivity;
 import com.infochain.sss.ui.auth.AuthActivity;
 import com.infochain.sss.ui.auth.EmailVerificationActivity;
 import com.infochain.sss.ui.post.AddUpdateActivity;
@@ -34,8 +36,8 @@ public class MainActivity extends AppCompatActivity
 
     private ViewPager2 viewPager;
     private BottomNavigationView bottomNav;
-    private TextView tvConnBanner, tvTopAvatarInitial, tvLivePill;
-    private View viewLiveDot;
+    private TextView tvConnBanner, tvTopAvatarInitial, tvLivePill, tvTopAdminBadge;
+    private View viewLiveDot, btnTopAdmin;
     private LinearLayout layoutLivePill, achievementBanner;
     private ImageView ivTopAvatar;
     private TextView tvAchIcon, tvAchTitle, tvAchMsg, tvAchReward;
@@ -65,6 +67,11 @@ public class MainActivity extends AppCompatActivity
             finish();
             return;
         }
+        if (store.isCurrentUserDisabled()) {
+            startActivity(new Intent(this, AccountDisabledActivity.class));
+            finish();
+            return;
+        }
 
         setContentView(R.layout.activity_main);
 
@@ -76,6 +83,8 @@ public class MainActivity extends AppCompatActivity
         layoutLivePill = findViewById(R.id.layoutLivePill);
         viewLiveDot = findViewById(R.id.viewLiveDot);
         tvLivePill = findViewById(R.id.tvLivePill);
+        btnTopAdmin = findViewById(R.id.btnTopAdmin);
+        tvTopAdminBadge = findViewById(R.id.tvTopAdminBadge);
         achievementBanner = findViewById(R.id.achievementBanner);
         tvAchIcon = findViewById(R.id.tvAchIcon);
         tvAchTitle = findViewById(R.id.tvAchTitle);
@@ -88,6 +97,7 @@ public class MainActivity extends AppCompatActivity
         findViewById(R.id.btnTopAvatar).setOnClickListener(v -> navigateToTab(4));
         findViewById(R.id.tvBrandMark).setOnClickListener(v -> navigateToTab(0));
         findViewById(R.id.btnTopSearch).setOnClickListener(v -> navigateToExploreAndSearch());
+        btnTopAdmin.setOnClickListener(v -> startActivity(new Intent(this, AdminDashboardActivity.class)));
         achievementBanner.setOnClickListener(v -> achievementBanner.setVisibility(View.GONE));
 
         viewPager.setOffscreenPageLimit(4);
@@ -193,6 +203,13 @@ public class MainActivity extends AppCompatActivity
             finish();
             return;
         }
+        if (store.isCurrentUserDisabled()) {
+            Intent intent = new Intent(this, AccountDisabledActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
         updateChrome();
     }
 
@@ -245,6 +262,20 @@ public class MainActivity extends AppCompatActivity
         } else {
             ivTopAvatar.setVisibility(View.GONE);
             tvTopAvatarInitial.setVisibility(View.VISIBLE);
+        }
+
+        if (btnTopAdmin != null) {
+            boolean isAdmin = store.isCurrentUserAdmin();
+            btnTopAdmin.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+            if (isAdmin && tvTopAdminBadge != null) {
+                int openReports = store.getOpenPostReportsCount();
+                if (openReports > 0) {
+                    tvTopAdminBadge.setVisibility(View.VISIBLE);
+                    tvTopAdminBadge.setText(openReports > 99 ? "99+" : String.valueOf(openReports));
+                } else {
+                    tvTopAdminBadge.setVisibility(View.GONE);
+                }
+            }
         }
 
         int unread = store.getUnreadUpdatesCount();

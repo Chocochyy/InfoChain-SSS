@@ -37,6 +37,7 @@ import com.infochain.sss.data.model.InfoItem;
 import com.infochain.sss.data.model.UserProfile;
 import com.infochain.sss.data.repository.AppStore;
 import com.infochain.sss.data.repository.StorageRepository;
+import com.infochain.sss.ui.admin.AdminDashboardActivity;
 import com.infochain.sss.ui.auth.AuthActivity;
 import com.infochain.sss.ui.common.InfoAdapter;
 import com.infochain.sss.ui.post.AddUpdateActivity;
@@ -58,9 +59,9 @@ public class ProfileFragment extends Fragment implements AppStore.StateListener 
 
     private ImageView ivAvatar;
     private TextView tvInitial, tvName, tvEmail, tvBadgePill, tvLocationPill;
-    private TextView tvPoints, tvRank, tvBadgesCount, tvNext, tvPct, tvMyUpdatesTitle;
+    private TextView tvPoints, tvRank, tvBadgesCount, tvNext, tvPct, tvMyUpdatesTitle, tvAdminModerationSummary;
     private ProgressBar pbProgress;
-    private LinearLayout layoutAchStrip, layoutEmpty;
+    private LinearLayout layoutAchStrip, layoutEmpty, cardAdminModeration;
     private TextInputEditText etName, etLocation;
     private Spinner spTime;
     private ChipGroup chipGroupCats;
@@ -93,6 +94,8 @@ public class ProfileFragment extends Fragment implements AppStore.StateListener 
         pbProgress = v.findViewById(R.id.pbProfileProgress);
         layoutAchStrip = v.findViewById(R.id.layoutProfileAchStrip);
         layoutEmpty = v.findViewById(R.id.layoutProfileEmpty);
+        cardAdminModeration = v.findViewById(R.id.cardAdminModeration);
+        tvAdminModerationSummary = v.findViewById(R.id.tvAdminModerationSummary);
         tvMyUpdatesTitle = v.findViewById(R.id.tvMyUpdatesTitle);
         etName = v.findViewById(R.id.etPrefName);
         etLocation = v.findViewById(R.id.etPrefLocation);
@@ -129,6 +132,8 @@ public class ProfileFragment extends Fragment implements AppStore.StateListener 
         };
         v.findViewById(R.id.btnOpenDashboard).setOnClickListener(openDash);
         v.findViewById(R.id.btnSeeAllAch).setOnClickListener(openDash);
+        v.findViewById(R.id.btnOpenAdminDashboard).setOnClickListener(btn ->
+                startActivity(new Intent(requireContext(), AdminDashboardActivity.class)));
 
         v.findViewById(R.id.btnSignOut).setOnClickListener(btn -> new AlertDialog.Builder(requireContext())
                 .setTitle("Sign out?")
@@ -264,6 +269,19 @@ public class ProfileFragment extends Fragment implements AppStore.StateListener 
                 : "\uD83D\uDC51 Maximum Level Reached");
         tvPct.setText(ti.progressPct + "%");
         pbProgress.setProgress(ti.progressPct);
+
+        if (cardAdminModeration != null) {
+            boolean isAdmin = store.isCurrentUserAdmin();
+            cardAdminModeration.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+            if (isAdmin && tvAdminModerationSummary != null) {
+                int openRep = store.getOpenPostReportsCount();
+                int tdCount = store.getTakenDownInfosCount();
+                int disUsers = store.getDisabledUsersCount();
+                tvAdminModerationSummary.setText(openRep + " open report" + (openRep == 1 ? "" : "s")
+                        + " \u00B7 " + tdCount + " taken down \u00B7 "
+                        + disUsers + " disabled account" + (disUsers == 1 ? "" : "s"));
+            }
+        }
 
         // Achievement showcase strip
         layoutAchStrip.removeAllViews();

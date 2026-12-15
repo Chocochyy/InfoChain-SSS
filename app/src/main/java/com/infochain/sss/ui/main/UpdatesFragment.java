@@ -140,7 +140,7 @@ public class UpdatesFragment extends Fragment implements AppStore.StateListener 
         List<InfoItem> areaMatched = new ArrayList<>();
         int urgentCnt = 0;
         int activeCnt = 0;
-        for (InfoItem i : store.getInfos()) {
+        for (InfoItem i : store.getPublicInfos()) {
             if (store.matchesProfile(i)) {
                 areaMatched.add(i);
                 if (i.urgent) urgentCnt++;

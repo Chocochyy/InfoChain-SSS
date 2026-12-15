@@ -30,6 +30,8 @@ import com.infochain.sss.data.model.InfoItem;
 import com.infochain.sss.data.model.ReplyItem;
 import com.infochain.sss.data.repository.AppStore;
 import com.infochain.sss.data.repository.StorageRepository;
+import com.infochain.sss.ui.auth.AccountDisabledActivity;
+import com.infochain.sss.ui.common.PostReportDialogHelper;
 import com.infochain.sss.ui.post.AddUpdateActivity;
 import com.infochain.sss.util.Constants;
 import com.infochain.sss.util.DateTimeUtils;
@@ -51,11 +53,12 @@ public class UpdateDetailActivity extends AppCompatActivity implements AppStore.
     private TextView tvCatIcon, tvTitle, tvSub, tvDesc, tvRepliesHeader, btnEdit, btnDelete;
     private TextView tvUrgentBadge, tvVerifiedBadge, tvLiveBadge, tvAuthorBadge;
     private TextView tvAudience, tvLocation, tvSchedule, tvSource;
-    private TextView btnUpvote, btnHelpful, btnVerify, btnConfirmResolved, btnFlagInvalid, btnAuthorStatus;
+    private TextView btnUpvote, btnHelpful, btnVerify, btnConfirmResolved, btnFlagInvalid, btnReportPost, btnAuthorStatus;
     private ImageView ivPhoto;
     private VideoView vvVideo;
     private LinearLayout layoutAudioPlayer, listReplies, layoutRelatedCard, listRelatedContainer;
-    private LinearLayout layoutStatusHistory, listStatusHistory;
+    private LinearLayout layoutStatusHistory, listStatusHistory, layoutTakedownBanner, layoutRepliesCard;
+    private TextView tvTakedownBannerReason;
     private MaterialButton btnPlayAudio;
     private TextInputEditText etReply;
     private CheckBox cbProgressUpdate;
@@ -99,7 +102,11 @@ public class UpdateDetailActivity extends AppCompatActivity implements AppStore.
         btnVerify = findViewById(R.id.btnDetailVerify);
         btnConfirmResolved = findViewById(R.id.btnDetailConfirmResolved);
         btnFlagInvalid = findViewById(R.id.btnDetailFlagInvalid);
+        btnReportPost = findViewById(R.id.btnDetailReportPost);
         btnAuthorStatus = findViewById(R.id.btnDetailAuthorStatus);
+        layoutTakedownBanner = findViewById(R.id.layoutTakedownBanner);
+        tvTakedownBannerReason = findViewById(R.id.tvTakedownBannerReason);
+        layoutRepliesCard = findViewById(R.id.layoutRepliesCard);
         layoutStatusHistory = findViewById(R.id.layoutStatusHistory);
         listStatusHistory = findViewById(R.id.listStatusHistory);
         listReplies = findViewById(R.id.listRepliesContainer);
@@ -114,6 +121,12 @@ public class UpdateDetailActivity extends AppCompatActivity implements AppStore.
         btnVerify.setOnClickListener(v -> store.confirmReport(infoId, (ok, msg) -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()));
         btnConfirmResolved.setOnClickListener(v -> store.confirmResolution(infoId, (ok, msg) -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()));
         btnFlagInvalid.setOnClickListener(v -> store.toggleInvalidFlag(infoId, (ok, msg) -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()));
+        btnReportPost.setOnClickListener(v -> {
+            InfoItem current = store.findInfoById(infoId);
+            if (current != null) {
+                PostReportDialogHelper.showReportDialog(this, current);
+            }
+        });
         btnAuthorStatus.setOnClickListener(v -> showAuthorStatusPicker());
 
         btnEdit.setOnClickListener(v -> {
@@ -212,6 +225,13 @@ public class UpdateDetailActivity extends AppCompatActivity implements AppStore.
     }
 
     private void bind() {
+        if (store.isCurrentUserDisabled()) {
+            Intent intent = new Intent(this, AccountDisabledActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
         InfoItem item = store.findInfoById(infoId);
         if (item == null) {
             finish();
@@ -220,21 +240,48 @@ public class UpdateDetailActivity extends AppCompatActivity implements AppStore.
 
         String meKey = store.getCurrentUserKey();
         boolean isMine = store.isOwnContribution(item.authorUid, item.authorKey, item.author);
-        boolean isLive = DateTimeUtils.isInfoActive(item);
-        boolean isUpcoming = !isLive && DateTimeUtils.isInfoUpcoming(item);
+        boolean isAdmin = store.isCurrentUserAdmin();
+        boolean isTakenDown = item.isTakenDown();
+        if (isTakenDown && !isMine && !isAdmin) {
+            Toast.makeText(this, "This post has been removed by an administrator.", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+        boolean isLive = !isTakenDown && DateTimeUtils.isInfoActive(item);
+        boolean isUpcoming = !isTakenDown && !isLive && DateTimeUtils.isInfoUpcoming(item);
         String lifecycle = item.getEffectiveLifecycleStatus();
         String lifecycleText = Constants.lifecycleLabel(lifecycle, item.resolutionType);
 
-        viewUrgentStripe.setVisibility(item.urgent ? View.VISIBLE : View.GONE);
+        viewUrgentStripe.setVisibility((item.urgent || isTakenDown) ? View.VISIBLE : View.GONE);
         tvCatIcon.setBackgroundTintList(ColorStateList.valueOf(
-                ContextCompat.getColor(this, item.urgent ? R.color.coral_bg : R.color.pale)));
-        tvCatIcon.setText(item.icon != null && !item.icon.isEmpty() ? item.icon : "\uD83D\uDCCC");
-        tvTitle.setText(item.title);
+                ContextCompat.getColor(this, (item.urgent || isTakenDown) ? R.color.coral_bg : R.color.pale)));
+        tvCatIcon.setText(isTakenDown ? "\uD83D\uDEAB" : (item.icon != null && !item.icon.isEmpty() ? item.icon : "\uD83D\uDCCC"));
+        tvTitle.setText(isTakenDown && !isAdmin ? "Post Removed by Moderator" : item.title);
         tvSub.setText(item.category + " \u00B7 " + DateTimeUtils.formatRelativeOrDateTime(item.created));
-        tvDesc.setText(item.description);
 
-        tvUrgentBadge.setVisibility(item.urgent ? View.VISIBLE : View.GONE);
-        if (Constants.STATUS_INVALID.equals(lifecycle)) {
+        if (isTakenDown) {
+            layoutTakedownBanner.setVisibility(View.VISIBLE);
+            String reason = (item.takedownReason != null && !item.takedownReason.trim().isEmpty())
+                    ? item.takedownReason.trim()
+                    : "Violated community safety guidelines.";
+            String byInfo = (item.takenDownBy != null && !item.takenDownBy.isEmpty())
+                    ? " (by " + item.takenDownBy + (item.takenDownAt > 0 ? " · " + DateTimeUtils.formatRelativeOrDateTime(item.takenDownAt) : "") + ")"
+                    : "";
+            tvTakedownBannerReason.setText("Reason: " + reason + byInfo);
+            tvDesc.setText(isAdmin
+                    ? "[Admin Audit View] " + item.description
+                    : "This post content has been hidden from the community because it violated InfoChain safety guidelines.");
+        } else {
+            layoutTakedownBanner.setVisibility(View.GONE);
+            tvDesc.setText(item.description);
+        }
+
+        tvUrgentBadge.setVisibility((!isTakenDown && item.urgent) ? View.VISIBLE : View.GONE);
+        if (isTakenDown) {
+            tvVerifiedBadge.setText("\uD83D\uDEAB Taken Down");
+            tvVerifiedBadge.setBackgroundResource(R.drawable.bg_badge_urgent);
+            tvVerifiedBadge.setTextColor(ContextCompat.getColor(this, R.color.coral_text));
+        } else if (Constants.STATUS_INVALID.equals(lifecycle)) {
             tvVerifiedBadge.setText("\u26A0 Invalid Report");
             tvVerifiedBadge.setBackgroundResource(R.drawable.bg_badge_urgent);
             tvVerifiedBadge.setTextColor(ContextCompat.getColor(this, R.color.coral_text));
@@ -278,11 +325,12 @@ public class UpdateDetailActivity extends AppCompatActivity implements AppStore.
         tvSchedule.setText(DateTimeUtils.formatDisplayDateTime(item.start) + " \u2013 " + DateTimeUtils.formatDisplayDateTime(item.end));
         tvSource.setText(item.source != null && !item.source.isEmpty() ? item.source : "Community report");
 
-        btnEdit.setVisibility(isMine ? View.VISIBLE : View.GONE);
-        btnDelete.setVisibility(isMine ? View.VISIBLE : View.GONE);
+        btnEdit.setVisibility((isMine && !isTakenDown) ? View.VISIBLE : View.GONE);
+        btnDelete.setVisibility((isMine && !isTakenDown) ? View.VISIBLE : View.GONE);
 
-        // Photo with graceful placeholder/error fallback
-        if (item.mediaUrl != null && !item.mediaUrl.isEmpty()) {
+        // Photo with graceful placeholder/error fallback (hidden when taken down for non-admins)
+        boolean showMedia = !isTakenDown || isAdmin;
+        if (showMedia && item.mediaUrl != null && !item.mediaUrl.isEmpty()) {
             ivPhoto.setVisibility(View.VISIBLE);
             Glide.with(this)
                     .load(StorageRepository.resolveDisplayUrl(item.mediaUrl))
@@ -295,7 +343,7 @@ public class UpdateDetailActivity extends AppCompatActivity implements AppStore.
         }
 
         // Video player with stable lifecycle guard (prevents reload during scroll/state sync)
-        if (item.videoUrl != null && !item.videoUrl.isEmpty()) {
+        if (showMedia && item.videoUrl != null && !item.videoUrl.isEmpty()) {
             vvVideo.setVisibility(View.VISIBLE);
             String playableVideoUrl = StorageRepository.resolveDisplayUrl(item.videoUrl);
             if (!playableVideoUrl.equals(loadedVideoUrl)) {
@@ -327,7 +375,7 @@ public class UpdateDetailActivity extends AppCompatActivity implements AppStore.
             vvVideo.setVisibility(View.GONE);
         }
 
-        if (item.audioUrl != null && !item.audioUrl.isEmpty()) {
+        if (showMedia && item.audioUrl != null && !item.audioUrl.isEmpty()) {
             layoutAudioPlayer.setVisibility(View.VISIBLE);
             String playableAudioUrl = StorageRepository.resolveDisplayUrl(item.audioUrl);
             btnPlayAudio.setOnClickListener(v -> toggleAudio(playableAudioUrl));
@@ -353,19 +401,31 @@ public class UpdateDetailActivity extends AppCompatActivity implements AppStore.
         btnHelpful.setTextColor(ContextCompat.getColor(this, iHelpful ? R.color.green : R.color.ink_body));
         btnHelpful.setAlpha(isMine ? 0.55f : 1f);
 
-        btnVerify.setVisibility(!isMine && !iConfirmed && !Constants.STATUS_INVALID.equals(lifecycle) ? View.VISIBLE : View.GONE);
+        btnUpvote.setVisibility(isTakenDown ? View.GONE : View.VISIBLE);
+        btnHelpful.setVisibility(isTakenDown ? View.GONE : View.VISIBLE);
+
+        btnVerify.setVisibility(!isTakenDown && !isMine && !iConfirmed && !Constants.STATUS_INVALID.equals(lifecycle) ? View.VISIBLE : View.GONE);
         btnVerify.setText("\u2713 Confirm (+" + Constants.POINTS_VALID_CONFIRMATION + " pts)");
 
-        boolean canConfirmResolution = !isMine && !iConfirmedRes
+        boolean canConfirmResolution = !isTakenDown && !isMine && !iConfirmedRes
                 && !Constants.STATUS_INVALID.equals(lifecycle)
                 && !Constants.RESOLUTION_COMMUNITY.equals(item.resolutionType)
                 && !Constants.RESOLUTION_OFFICIAL.equals(item.resolutionType);
         btnConfirmResolved.setVisibility(canConfirmResolution ? View.VISIBLE : View.GONE);
 
-        btnFlagInvalid.setVisibility(!isMine ? View.VISIBLE : View.GONE);
+        btnFlagInvalid.setVisibility(!isTakenDown && !isMine ? View.VISIBLE : View.GONE);
         btnFlagInvalid.setText(iFlaggedInvalid ? "\u26A0 Flagged (" + item.getInvalidFlagCount() + ")" : "\u26A0 Flag Invalid");
 
-        btnAuthorStatus.setVisibility(isMine && !Constants.STATUS_INVALID.equals(lifecycle) ? View.VISIBLE : View.GONE);
+        boolean canReport = !isTakenDown && !isMine;
+        boolean alreadyReported = canReport && store.hasCurrentUserReportedInfo(item.id);
+        btnReportPost.setVisibility(canReport ? View.VISIBLE : View.GONE);
+        btnReportPost.setText(alreadyReported ? "\uD83D\uDEA9 Reported" : "\uD83D\uDEA9 Report Post");
+        btnReportPost.setAlpha(alreadyReported ? 0.6f : 1f);
+
+        btnAuthorStatus.setVisibility(!isTakenDown && isMine && !Constants.STATUS_INVALID.equals(lifecycle) ? View.VISIBLE : View.GONE);
+        if (layoutRepliesCard != null) {
+            layoutRepliesCard.setVisibility(isTakenDown && !isAdmin ? View.GONE : View.VISIBLE);
+        }
 
         bindStatusHistory(item);
         bindReplies(item, meKey);
@@ -484,7 +544,7 @@ public class UpdateDetailActivity extends AppCompatActivity implements AppStore.
 
     private void bindRelatedContributions(InfoItem current) {
         List<InfoItem> related = new ArrayList<>();
-        for (InfoItem candidate : store.getInfos()) {
+        for (InfoItem candidate : store.getPublicInfos()) {
             if (candidate == null || candidate.id == null || candidate.id.equals(current.id)) continue;
             related.add(candidate);
         }

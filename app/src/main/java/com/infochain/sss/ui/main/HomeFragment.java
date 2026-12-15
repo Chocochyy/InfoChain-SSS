@@ -115,7 +115,7 @@ public class HomeFragment extends Fragment implements AppStore.StateListener {
     }
 
     private void refresh() {
-        List<InfoItem> all = store.getInfos();
+        List<InfoItem> all = store.getPublicInfos();
         int active = 0;
         int nearby = 0;
         Map<String, Integer> catCounts = new HashMap<>();

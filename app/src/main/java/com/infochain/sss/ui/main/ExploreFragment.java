@@ -265,7 +265,7 @@ public class ExploreFragment extends Fragment implements AppStore.StateListener 
         String q = query.toLowerCase(java.util.Locale.ROOT);
         String locFilter = selectedLocation.toLowerCase(java.util.Locale.ROOT);
         List<InfoItem> filtered = new ArrayList<>();
-        for (InfoItem i : store.getInfos()) {
+        for (InfoItem i : store.getPublicInfos()) {
             if (!"All".equals(selectedCategory) && !selectedCategory.equals(i.category)) continue;
             if (!"All Areas".equals(selectedLocation)) {
                 String il = i.location != null ? i.location.toLowerCase(java.util.Locale.ROOT) : "";

@@ -335,11 +335,25 @@
                         android:id="@+id/btnVerify"
                         android:layout_width="wrap_content"
                         android:layout_height="34dp"
+                        android:layout_marginEnd="6dp"
                         android:background="@drawable/bg_engage_active"
                         android:gravity="center"
                         android:paddingHorizontal="11dp"
                         android:text="&#x2713; Verify"
                         android:textColor="@color/blue_2"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/btnReportPost"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_btn_delete"
+                        android:gravity="center"
+                        android:paddingHorizontal="11dp"
+                        android:text="&#x1F6A9; Report"
+                        android:textColor="@color/coral_text"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:visibility="gone" />

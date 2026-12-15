@@ -54,27 +54,39 @@ public class InfoAdapter extends RecyclerView.Adapter<InfoAdapter.VH> {
         Context ctx = h.itemView.getContext();
         String meKey = store.getCurrentUserKey();
         boolean isMine = store.isOwnContribution(item.authorUid, item.authorKey, item.author);
-        boolean isLive = DateTimeUtils.isInfoActive(item);
-        boolean isUpcoming = !isLive && DateTimeUtils.isInfoUpcoming(item);
+        boolean isTakenDown = item.isTakenDown();
+        boolean isLive = !isTakenDown && DateTimeUtils.isInfoActive(item);
+        boolean isUpcoming = !isTakenDown && !isLive && DateTimeUtils.isInfoUpcoming(item);
 
-        h.viewUrgentStripe.setVisibility(item.urgent ? View.VISIBLE : View.GONE);
-        h.cardRoot.setStrokeColor(ContextCompat.getColor(ctx, item.urgent ? R.color.coral_border : R.color.line));
+        h.viewUrgentStripe.setVisibility((item.urgent || isTakenDown) ? View.VISIBLE : View.GONE);
+        h.cardRoot.setStrokeColor(ContextCompat.getColor(ctx, (item.urgent || isTakenDown) ? R.color.coral_border : R.color.line));
         h.tvCatIcon.setBackgroundTintList(ColorStateList.valueOf(
-                ContextCompat.getColor(ctx, item.urgent ? R.color.coral_bg : R.color.pale)));
+                ContextCompat.getColor(ctx, (item.urgent || isTakenDown) ? R.color.coral_bg : R.color.pale)));
 
-        h.tvCatIcon.setText(item.icon != null && !item.icon.isEmpty() ? item.icon : "\uD83D\uDCCC");
-        h.tvTitle.setText(item.title);
+        h.tvCatIcon.setText(isTakenDown ? "\uD83D\uDEAB" : (item.icon != null && !item.icon.isEmpty() ? item.icon : "\uD83D\uDCCC"));
+        h.tvTitle.setText(isTakenDown ? "Post Removed by Moderator" : item.title);
         String loc = item.location != null && !item.location.isEmpty() ? item.location : "Area unspecified";
         String cat = item.category != null && !item.category.isEmpty() ? item.category : "Update";
         h.tvMeta.setText("\uD83D\uDCCD " + loc + " \u00B7 " + cat + " \u00B7 " + DateTimeUtils.formatRelativeOrDateTime(item.created));
-        h.tvDesc.setText(item.description);
+        if (isTakenDown) {
+            String reason = (item.takedownReason != null && !item.takedownReason.trim().isEmpty())
+                    ? item.takedownReason.trim()
+                    : "Violated community safety guidelines.";
+            h.tvDesc.setText("This post was taken down by an administrator. Reason: " + reason);
+        } else {
+            h.tvDesc.setText(item.description);
+        }
 
-        h.tvUrgentBadge.setVisibility(item.urgent ? View.VISIBLE : View.GONE);
+        h.tvUrgentBadge.setVisibility((!isTakenDown && item.urgent) ? View.VISIBLE : View.GONE);
 
         String lifecycle = item.getEffectiveLifecycleStatus();
         String statusLabel = Constants.lifecycleLabel(lifecycle, item.resolutionType);
         int confirmCount = item.getConfirmCount();
-        if (Constants.STATUS_INVALID.equals(lifecycle)) {
+        if (isTakenDown) {
+            h.tvVerifiedBadge.setText("\uD83D\uDEAB Taken Down");
+            h.tvVerifiedBadge.setBackgroundResource(R.drawable.bg_badge_urgent);
+            h.tvVerifiedBadge.setTextColor(ContextCompat.getColor(ctx, R.color.coral_text));
+        } else if (Constants.STATUS_INVALID.equals(lifecycle)) {
             h.tvVerifiedBadge.setText("\u26A0 Invalid Report");
             h.tvVerifiedBadge.setBackgroundResource(R.drawable.bg_badge_urgent);
             h.tvVerifiedBadge.setTextColor(ContextCompat.getColor(ctx, R.color.coral_text));
@@ -113,7 +125,7 @@ public class InfoAdapter extends RecyclerView.Adapter<InfoAdapter.VH> {
         String authorName = item.author != null && !item.author.isEmpty() ? item.author : "Community";
         h.tvAuthorBadge.setText("\uD83D\uDC64 " + authorName);
 
-        if (item.mediaUrl != null && !item.mediaUrl.isEmpty()) {
+        if (!isTakenDown && item.mediaUrl != null && !item.mediaUrl.isEmpty()) {
             h.ivMedia.setVisibility(View.VISIBLE);
             Glide.with(ctx)
                     .load(StorageRepository.resolveDisplayUrl(item.mediaUrl))
@@ -125,8 +137,8 @@ public class InfoAdapter extends RecyclerView.Adapter<InfoAdapter.VH> {
             h.ivMedia.setVisibility(View.GONE);
         }
 
-        boolean hasVideo = item.videoUrl != null && !item.videoUrl.isEmpty();
-        boolean hasAudio = item.audioUrl != null && !item.audioUrl.isEmpty();
+        boolean hasVideo = !isTakenDown && item.videoUrl != null && !item.videoUrl.isEmpty();
+        boolean hasAudio = !isTakenDown && item.audioUrl != null && !item.audioUrl.isEmpty();
         h.tvVideoTag.setVisibility(hasVideo ? View.VISIBLE : View.GONE);
         h.tvAudioTag.setVisibility(hasAudio ? View.VISIBLE : View.GONE);
         h.layoutMediaTags.setVisibility((hasVideo || hasAudio) ? View.VISIBLE : View.GONE);
@@ -155,14 +167,25 @@ public class InfoAdapter extends RecyclerView.Adapter<InfoAdapter.VH> {
         h.btnHelpful.setTextColor(ContextCompat.getColor(ctx, iHelpful ? R.color.green : R.color.ink_body));
         h.btnHelpful.setAlpha(isMine ? 0.55f : 1f);
 
-        boolean canConfirm = !isMine && !iConfirmed && !Constants.STATUS_INVALID.equals(lifecycle);
+        boolean canConfirm = !isTakenDown && !isMine && !iConfirmed && !Constants.STATUS_INVALID.equals(lifecycle);
         h.btnVerify.setVisibility(canConfirm ? View.VISIBLE : View.GONE);
         h.btnVerify.setText("\u2713 Confirm (+3)");
 
+        boolean canReport = !isTakenDown && !isMine;
+        boolean alreadyReported = canReport && store.hasCurrentUserReportedInfo(item.id);
+        h.btnReportPost.setVisibility(canReport ? View.VISIBLE : View.GONE);
+        h.btnReportPost.setText(alreadyReported ? "\uD83D\uDEA9 Reported" : "\uD83D\uDEA9 Report");
+        h.btnReportPost.setAlpha(alreadyReported ? 0.6f : 1f);
+        h.btnReportPost.setOnClickListener(v -> PostReportDialogHelper.showReportDialog(ctx, item));
+
+        h.btnUpvote.setVisibility(isTakenDown ? View.GONE : View.VISIBLE);
+        h.btnReply.setVisibility(isTakenDown ? View.GONE : View.VISIBLE);
+        h.btnHelpful.setVisibility(isTakenDown ? View.GONE : View.VISIBLE);
+
         String srcText = item.source != null && !item.source.isEmpty() ? item.source : "Community report";
-        h.tvSourceAuthor.setText("Source: " + srcText);
-        h.btnEdit.setVisibility(isMine ? View.VISIBLE : View.GONE);
-        h.btnDelete.setVisibility(isMine ? View.VISIBLE : View.GONE);
+        h.tvSourceAuthor.setText(isTakenDown ? "Moderated · Hidden from feed" : "Source: " + srcText);
+        h.btnEdit.setVisibility((isMine && !isTakenDown) ? View.VISIBLE : View.GONE);
+        h.btnDelete.setVisibility((isMine && !isTakenDown) ? View.VISIBLE : View.GONE);
 
         h.btnEdit.setOnClickListener(v -> {
             Intent editIntent = new Intent(ctx, AddUpdateActivity.class);
@@ -203,7 +226,7 @@ public class InfoAdapter extends RecyclerView.Adapter<InfoAdapter.VH> {
         TextView tvCatIcon, tvTitle, tvMeta, tvUrgentBadge, tvVerifiedBadge, tvLiveBadge, tvAuthorBadge;
         TextView tvDesc, tvVideoTag, tvAudioTag, tvSssWho, tvSssWhen;
         LinearLayout layoutMediaTags;
-        TextView btnUpvote, btnReply, btnHelpful, btnVerify, tvSourceAuthor, btnEdit, btnDelete, btnDetails;
+        TextView btnUpvote, btnReply, btnHelpful, btnVerify, btnReportPost, tvSourceAuthor, btnEdit, btnDelete, btnDetails;
         ImageView ivMedia;
 
         VH(@NonNull View v) {
@@ -228,6 +251,7 @@ public class InfoAdapter extends RecyclerView.Adapter<InfoAdapter.VH> {
             btnReply = v.findViewById(R.id.btnReply);
             btnHelpful = v.findViewById(R.id.btnHelpful);
             btnVerify = v.findViewById(R.id.btnVerify);
+            btnReportPost = v.findViewById(R.id.btnReportPost);
             tvSourceAuthor = v.findViewById(R.id.tvSourceAuthor);
             btnEdit = v.findViewById(R.id.btnEdit);
             btnDelete = v.findViewById(R.id.btnDelete);

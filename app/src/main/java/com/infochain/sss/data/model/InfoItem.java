@@ -47,9 +47,25 @@ public class InfoItem {
     public String audioUrl;
     public String videoUrl;
 
+    // Soft-takedown & moderation audit fields (admin-controlled)
+    public boolean takenDown = false;
+    public String moderationStatus = Constants.MOD_STATUS_ACTIVE;
+    public String takedownReason;
+    public String takenDownBy;
+    public String takenDownByKey;
+    public long takenDownAt;
+    public List<Map<String, Object>> moderationHistory = new ArrayList<>();
+
     public InfoItem() {}
 
+    public boolean isTakenDown() {
+        return takenDown
+                || Constants.MOD_STATUS_TAKEN_DOWN.equals(moderationStatus)
+                || Constants.STATUS_TAKEN_DOWN.equals(lifecycleStatus);
+    }
+
     public String getEffectiveLifecycleStatus() {
+        if (isTakenDown()) return Constants.STATUS_TAKEN_DOWN;
         if (Constants.STATUS_INVALID.equals(lifecycleStatus)) return Constants.STATUS_INVALID;
         if (Constants.STATUS_RESOLVED.equals(lifecycleStatus)) return Constants.STATUS_RESOLVED;
         if (Constants.STATUS_IN_PROGRESS.equals(lifecycleStatus)) return Constants.STATUS_IN_PROGRESS;
@@ -112,6 +128,17 @@ public class InfoItem {
         map.put("mediaUrl", mediaUrl);
         map.put("audioUrl", audioUrl);
         map.put("videoUrl", videoUrl);
+        if (takenDown || Constants.MOD_STATUS_TAKEN_DOWN.equals(moderationStatus)) {
+            map.put("takenDown", takenDown);
+            map.put("moderationStatus", moderationStatus != null ? moderationStatus : Constants.MOD_STATUS_TAKEN_DOWN);
+            if (takedownReason != null) map.put("takedownReason", takedownReason);
+            if (takenDownBy != null) map.put("takenDownBy", takenDownBy);
+            if (takenDownByKey != null) map.put("takenDownByKey", takenDownByKey);
+            if (takenDownAt > 0) map.put("takenDownAt", takenDownAt);
+        }
+        if (moderationHistory != null && !moderationHistory.isEmpty()) {
+            map.put("moderationHistory", moderationHistory);
+        }
         return map;
     }
 
@@ -148,6 +175,28 @@ public class InfoItem {
         i.audioUrl = str(map.get("audioUrl"), null);
         i.videoUrl = str(map.get("videoUrl"), null);
         i.replyCount = (int) toLong(map.get("replyCount"), 0L);
+
+        i.takenDown = toBool(map.get("takenDown"));
+        i.moderationStatus = str(map.get("moderationStatus"),
+                i.takenDown ? Constants.MOD_STATUS_TAKEN_DOWN : Constants.MOD_STATUS_ACTIVE);
+        if (Constants.MOD_STATUS_TAKEN_DOWN.equals(i.moderationStatus)) {
+            i.takenDown = true;
+        }
+        i.takedownReason = str(map.get("takedownReason"), null);
+        i.takenDownBy = str(map.get("takenDownBy"), null);
+        i.takenDownByKey = str(map.get("takenDownByKey"), null);
+        i.takenDownAt = toLong(map.get("takenDownAt"), 0L);
+
+        Object rawModHist = map.get("moderationHistory");
+        if (rawModHist instanceof List) {
+            List<Map<String, Object>> mHist = new ArrayList<>();
+            for (Object entry : (List<?>) rawModHist) {
+                if (entry instanceof Map) {
+                    mHist.add((Map<String, Object>) entry);
+                }
+            }
+            i.moderationHistory = mHist;
+        }
 
         i.likes = toLongMap(map.get("likes"));
         i.helpfulBy = toLongMap(map.get("helpfulBy"));
