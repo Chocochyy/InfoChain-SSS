@@ -1,15 +1,8 @@
 package com.infochain.sss.ui.auth;
 
-import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.os.Bundle;
-import android.text.InputType;
-import android.util.Patterns;
 import android.view.View;
-import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,7 +10,6 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
@@ -26,8 +18,6 @@ import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseUser;
 import com.infochain.sss.R;
 import com.infochain.sss.data.repository.AppStore;
@@ -36,13 +26,8 @@ import com.infochain.sss.ui.main.MainActivity;
 
 public class AuthActivity extends AppCompatActivity {
 
-    private boolean isRegistering = false;
-    private long lastRegisterAttemptAt = 0L;
-    private static final long REGISTER_COOLDOWN_MS = 10_000L;
-    private TextView tvTitle, tvSubtitle, tvError, tvToggleMode, tvForgotPassword;
-    private TextInputLayout tilName, tilEmail, tilPassword;
-    private TextInputEditText etName, etEmail, etPassword;
-    private MaterialButton btnModeLogin, btnModeRegister, btnSubmit, btnGoogle;
+    private TextView tvError;
+    private MaterialButton btnGoogle;
     private ProgressBar pbLoading;
     private AppStore store;
 
@@ -109,177 +94,17 @@ public class AuthActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_auth);
 
-        tvTitle = findViewById(R.id.tvAuthTitle);
-        tvSubtitle = findViewById(R.id.tvAuthSubtitle);
         tvError = findViewById(R.id.tvAuthError);
-        tvToggleMode = findViewById(R.id.tvToggleMode);
-        tvForgotPassword = findViewById(R.id.tvForgotPassword);
-        tilName = findViewById(R.id.tilName);
-        tilEmail = findViewById(R.id.tilEmail);
-        tilPassword = findViewById(R.id.tilPassword);
-        etName = findViewById(R.id.etName);
-        etEmail = findViewById(R.id.etEmail);
-        etPassword = findViewById(R.id.etPassword);
-        btnModeLogin = findViewById(R.id.btnModeLogin);
-        btnModeRegister = findViewById(R.id.btnModeRegister);
-        btnSubmit = findViewById(R.id.btnSubmitAuth);
         btnGoogle = findViewById(R.id.btnGoogleSignIn);
         pbLoading = findViewById(R.id.pbAuthLoading);
 
-        btnModeLogin.setOnClickListener(v -> setRegisterMode(false));
-        btnModeRegister.setOnClickListener(v -> setRegisterMode(true));
-        tvToggleMode.setOnClickListener(v -> setRegisterMode(!isRegistering));
-        tvForgotPassword.setOnClickListener(v -> showForgotPasswordDialog());
-        btnSubmit.setOnClickListener(v -> handleEmailSubmit());
         btnGoogle.setOnClickListener(v -> handleGoogleSignIn());
-
-        setRegisterMode(false);
-    }
-
-    private void setRegisterMode(boolean register) {
-        isRegistering = register;
-        hideError();
-        tilName.setError(null);
-        tilEmail.setError(null);
-        tilPassword.setError(null);
-
-        tilName.setVisibility(register ? View.VISIBLE : View.GONE);
-        tvForgotPassword.setVisibility(register ? View.GONE : View.VISIBLE);
-
-        tvTitle.setText(register ? "Create your account" : "Welcome back");
-        tvSubtitle.setText(register
-                ? "Join your local community to share and verify real-time updates."
-                : "Sign in to view and share trusted local updates.");
-        btnSubmit.setText(register ? "Create account" : "Sign in");
-        tvToggleMode.setText(register
-                ? "Already have an account? Sign in"
-                : "Don't have an account? Create one");
-
-        int white = ContextCompat.getColor(this, R.color.white);
-        int blue = ContextCompat.getColor(this, R.color.blue);
-        int muted = ContextCompat.getColor(this, R.color.muted);
-
-        btnModeLogin.setBackgroundTintList(ColorStateList.valueOf(register ? Color.TRANSPARENT : white));
-        btnModeLogin.setTextColor(register ? muted : blue);
-        btnModeRegister.setBackgroundTintList(ColorStateList.valueOf(register ? white : Color.TRANSPARENT));
-        btnModeRegister.setTextColor(register ? blue : muted);
-    }
-
-    private void showForgotPasswordDialog() {
-        EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        input.setHint("you@example.com");
-        if (etEmail.getText() != null && !etEmail.getText().toString().trim().isEmpty()) {
-            input.setText(etEmail.getText().toString().trim());
-        }
-        FrameLayout container = new FrameLayout(this);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        container.setPadding(pad, pad / 2, pad, 0);
-        container.addView(input);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Reset password")
-                .setMessage("Enter your registered email address to receive a Firebase password reset link.")
-                .setView(container)
-                .setPositiveButton("Send reset email", (d, w) -> {
-                    String email = AuthRepository.normalizeEmail(input.getText().toString());
-                    if (!AuthRepository.isValidEmailSyntax(email)) {
-                        showError("Please enter a valid email address for password reset.");
-                        return;
-                    }
-                    setLoading(true);
-                    store.getAuthRepo().sendPasswordReset(email, new AuthRepository.AuthCallback() {
-                        @Override
-                        public void onSuccess(FirebaseUser user) {
-                            setLoading(false);
-                            Toast.makeText(AuthActivity.this, "Password reset email sent to " + email, Toast.LENGTH_LONG).show();
-                        }
-
-                        @Override
-                        public void onError(String message) {
-                            setLoading(false);
-                            showError(message);
-                        }
-                    });
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private void handleEmailSubmit() {
-        hideError();
-        tilName.setError(null);
-        tilEmail.setError(null);
-        tilPassword.setError(null);
-
-        String name = etName.getText() != null ? etName.getText().toString().trim() : "";
-        String email = AuthRepository.normalizeEmail(etEmail.getText() != null ? etEmail.getText().toString() : "");
-        String password = etPassword.getText() != null ? etPassword.getText().toString() : "";
-
-        if (isRegistering && name.length() < 3) {
-            tilName.setError("Display name must be at least 3 characters.");
-            return;
-        }
-        if (!AuthRepository.isValidEmailSyntax(email)) {
-            tilEmail.setError("Please enter a valid email address.");
-            return;
-        }
-        if (isRegistering && AuthRepository.isDisposableEmail(email)) {
-            tilEmail.setError("Temporary or disposable email providers are not allowed. Use a valid email address.");
-            return;
-        }
-        if (password.length() < 6) {
-            tilPassword.setError("Password must be at least 6 characters.");
-            return;
-        }
-        if (isRegistering) {
-            long now = System.currentTimeMillis();
-            if (lastRegisterAttemptAt > 0 && now - lastRegisterAttemptAt < REGISTER_COOLDOWN_MS) {
-                long waitSec = Math.max(1L, (REGISTER_COOLDOWN_MS - (now - lastRegisterAttemptAt) + 999L) / 1000L);
-                showError("Please wait " + waitSec + "s before attempting another registration.");
-                return;
-            }
-            lastRegisterAttemptAt = now;
-        }
-
-        setLoading(true);
-        AuthRepository.AuthCallback cb = new AuthRepository.AuthCallback() {
-            @Override
-            public void onSuccess(FirebaseUser user) {
-                if (store.getAuthRepo().isEmailVerifiedOrOAuth(user)) {
-                    store.applyFirebaseUser(user);
-                    Toast.makeText(AuthActivity.this,
-                            isRegistering ? "Account created! Welcome to InfoChain." : "Signed in!",
-                            Toast.LENGTH_SHORT).show();
-                    openMain();
-                } else {
-                    Toast.makeText(AuthActivity.this,
-                            isRegistering
-                                    ? "Account created! Please verify your email to continue."
-                                    : "Please verify your email address before accessing InfoChain.",
-                            Toast.LENGTH_LONG).show();
-                    openEmailVerification();
-                }
-            }
-
-            @Override
-            public void onError(String message) {
-                setLoading(false);
-                showError(message);
-            }
-        };
-
-        if (isRegistering) {
-            store.getAuthRepo().registerWithEmail(name, email, password, cb);
-        } else {
-            store.getAuthRepo().loginWithEmail(email, password, cb);
-        }
     }
 
     private void handleGoogleSignIn() {
         hideError();
         if (!store.getAuthRepo().isAvailable()) {
-            showError("Firebase is not configured. Place google-services.json in android/app/ and rebuild.");
+            showError("Firebase is not configured. Place google-services.json in app/ and rebuild.");
             return;
         }
         setLoading(true);
@@ -288,12 +113,10 @@ public class AuthActivity extends AppCompatActivity {
     }
 
     private void setLoading(boolean busy) {
-        btnSubmit.setEnabled(!busy);
         btnGoogle.setEnabled(!busy);
-        btnModeLogin.setEnabled(!busy);
-        btnModeRegister.setEnabled(!busy);
         pbLoading.setVisibility(busy ? View.VISIBLE : View.GONE);
-        btnSubmit.setText(busy ? "" : (isRegistering ? "Create account" : "Sign in"));
+        btnGoogle.setText(busy ? "" : "Continue with Google");
+        btnGoogle.setIconResource(busy ? 0 : R.drawable.ic_google);
     }
 
     private void showError(String msg) {

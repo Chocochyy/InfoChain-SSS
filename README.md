@@ -15,7 +15,7 @@ Native Android application for **InfoChain**, a local community updates network 
   - **Updates:** Personalized SSS feed matched to your saved area, time preference, and selected categories.
   - **Profile:** Avatar upload, display name, area, time preference, category interests, and personal report history.
 - **Rich Media Reports:** Post local updates with photo capture/gallery picker, audio recording, or video recording, with media upload support via Cloudinary (unsigned preset) or Firebase Storage.
-- **Authentication & Verification:** Email/Password sign-up with email verification screen (`EmailVerificationActivity`) and Google Sign-In via Firebase Authentication.
+- **Authentication:** Google OAuth Sign-In via Firebase Authentication (`AuthActivity`).
 - **Community Verification & Lifecycle:** Report statuses (`OPEN`, `CONFIRMED`, `IN_PROGRESS`, `RESOLVED`, `INVALID`, `EXPIRED`, `TAKEN_DOWN`), peer replies, confirmations, and helpful marks.
 - **Post Reporting & Safety Moderation:**
   - Users can report violent, abusive, graphic, or harmful posts directly from feed cards (`InfoAdapter`) or post details (`UpdateDetailActivity`) with standardized violation reasons and details.
