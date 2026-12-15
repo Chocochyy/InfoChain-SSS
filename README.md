@@ -1,35 +1,130 @@
-# InfoChain — Local Updates Network (SSS Concept)
+# InfoChain-SSS (Android)
 
-> Powered by the **SSS Concept** (*Somebody + Somewhere + Right Time = Knows Something*) — built with **Next.js (App Router)**, **JavaScript (JSX)**, and **Firebase** (Firestore, Authentication, Storage).
+Native Android application for **InfoChain**, a local community updates network built around the **SSS Concept** (*Somebody + Somewhere + Right Time = Knows Something*).
+
+> **Android APK only** — pre-built APKs are published on the [GitHub Releases](https://github.com/Chocochyy/InfoChain-SSS/releases) page.
+
+---
+
+## Key Features
+
+- **5-Tab Mobile Navigation:**
+  - **Home:** Real-time local updates feed with category filters (`Road Closure`, `Flood & Weather`, `Accident`, `Road Maintenance`, `Public Event`, `Emergency`).
+  - **Explore:** Instant search across updates by keyword, category, and location.
+  - **Ranking:** Community leaderboard (`Overall`, `Reporters`, `Helpers`, `Verifiers`), 6 reputation levels, contribution stats, and 7 unlockable achievements.
+  - **Updates:** Personalized SSS feed matched to your saved area, time preference, and selected categories.
+  - **Profile:** Avatar upload, display name, area, time preference, category interests, and personal report history.
+- **Rich Media Reports:** Post local updates with photo capture/gallery picker, audio recording, or video recording, with media upload support via Cloudinary (unsigned preset) or Firebase Storage.
+- **Authentication & Verification:** Email/Password sign-up with email verification screen (`EmailVerificationActivity`) and Google Sign-In via Firebase Authentication.
+- **Community Verification & Lifecycle:** Report statuses (`OPEN`, `CONFIRMED`, `IN_PROGRESS`, `RESOLVED`, `INVALID`, `EXPIRED`), peer replies, confirmations, and helpful marks.
 
 ---
 
 ## Tech Stack
 
-- **Framework:** Next.js (App Router) with React 19
-- **Language:** JavaScript (JSX) — no TypeScript
-- **Database:** Firebase Firestore (real-time `onSnapshot` sync with offline/local fallback)
-- **Authentication:** Firebase Authentication (Email/Password & Google Sign-In)
-- **File & Media Storage:** Firebase Storage (photos, audio recordings, video recordings, profile avatars)
-- **Styling:** Custom CSS (`app/globals.css`)
+- **Platform:** Native Android (`com.infochain.sss`)
+- **Language:** Java 17
+- **UI:** Android XML Views, Material Components `1.11.0`, ConstraintLayout, RecyclerView, ViewPager2, SwipeRefreshLayout
+- **Build System:** Gradle `8.5` (Wrapper), Android Gradle Plugin `8.2.2`
+- **SDK Targets:** `minSdk 24`, `compileSdk 34`, `targetSdk 34`
+- **Backend Services:** Firebase Android BoM `33.1.2` (Authentication, Cloud Firestore with offline persistence, Storage, App Check), Google Play Services Auth `21.2.0`
+- **Media & Images:** Glide `4.16.0`, Cloudinary unsigned upload support (`StorageRepository`)
+- **Testing:** JUnit `4.13.2` (unit tests), AndroidX Test (`androidTest`)
 
 ---
 
-## Features
+## Install Pre-built APK
 
-- **5-Page App Router Navigation:**
-  - **Home (`/`):** Hero metrics, category filters, and real-time local updates feed.
-  - **Explore (`/explore`):** Instant keyword, category, and location search.
-  - **Ranking (`/ranking`):** Weekly / Monthly / All-Time leaderboard podium, Reputation Titles, 7-day Contribution History chart, and Achievement Badges with animated unlock popups.
-  - **Updates (`/updates`):** Personalized feed matching your saved area and selected categories (SSS matching).
-  - **Profile (`/profile`):** Profile avatar upload (compressed & stored in Firebase Storage), display name, area, time preference, category interests, and personal update history.
-- **Post Updates with Rich Media:**
-  - Capture photos (front/rear camera switching), record audio with live level meter + pause/resume, and record synchronized video + audio directly in the browser.
-  - Media uploads to Firebase Storage with download URLs saved in Firestore.
-- **Community Engagement & Fair-Play Contribution Engine:**
-  - Upvote (`+2 pts`), Valid Reply (`+5 pts`, anti-spam & cooldown), Helpful Mark (`+10 pts`), Peer Verification (`+15 pts`), and 7 unlockable Achievements.
-- **Responsive Desktop & Mobile UX:**
-  - Sticky top bar, 3-column desktop layout, mobile bottom navigation bar, floating action button (FAB), and horizontal touch-swipe navigation on mobile.
+1. Open [GitHub Releases](https://github.com/Chocochyy/InfoChain-SSS/releases) and download the latest `InfoChain-SSS-v*.apk`.
+2. Transfer or download the APK onto an Android device running **Android 7.0 (API 24) or higher**.
+3. Allow installation from unknown sources if prompted, then install and open **InfoChain**.
+
+---
+
+## Build from Source
+
+### Prerequisites
+
+- **JDK 17**
+- **Android Studio** (or Android SDK command-line tools with API 34 platform and build-tools installed)
+- A **Firebase project** configured for package name `com.infochain.sss`
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Chocochyy/InfoChain-SSS.git
+cd InfoChain-SSS
+```
+
+### 2. Configure Firebase (`google-services.json`)
+
+1. In the [Firebase Console](https://console.firebase.google.com/), add an Android app with package name **`com.infochain.sss`**.
+2. Add your debug SHA-1 fingerprint if using Google Sign-In (`./gradlew signingReport` or `.\gradlew.bat signingReport`).
+3. Download `google-services.json` and place it at:
+   ```text
+   app/google-services.json
+   ```
+   *(This file is gitignored; see `app/google-services.json.example` for reference.)*
+4. Enable **Firebase Authentication** (Email/Password and Google) and **Cloud Firestore** in your Firebase project.
+
+> **Offline fallback:** If `google-services.json` is missing or Firebase fails to initialize, `InfoChainApp` logs a warning and starts in local offline mode.
+
+### 3. Optional Gradle Properties
+
+You can override build flags via `-P` on the Gradle command line or in `gradle.properties` (defaults are defined in `app/build.gradle`):
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `cloudinaryCloudName` | *(configured in `app/build.gradle`)* | Cloudinary cloud name for unsigned media/avatar uploads |
+| `cloudinaryUploadPreset` | *(configured in `app/build.gradle`)* | Cloudinary unsigned upload preset |
+| `useFirebaseEmulator` | `false` | Route debug builds to local Firebase Emulators |
+| `enableAppCheck` | `false` (debug), `true` (release) | Toggle Firebase App Check in debug builds |
+| `firebaseEmulatorHost` | `127.0.0.1` | Emulator host address when `useFirebaseEmulator=true` |
+| `firebaseAuthPort` | `9099` | Auth Emulator port |
+| `firebaseFirestorePort` | `8080` | Firestore Emulator port |
+| `firebaseStoragePort` | `9199` | Storage Emulator port |
+
+### 4. Build the APK
+
+**Linux / macOS:**
+
+```bash
+./gradlew assembleDebug
+```
+
+**Windows (PowerShell / CMD):**
+
+```powershell
+.\gradlew.bat assembleDebug
+```
+
+The debug APK is generated at:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+To install directly onto a connected Android device via ADB:
+
+```bash
+./gradlew installDebug
+```
+
+---
+
+## Testing
+
+Run the local JUnit 4 unit test suite (`ContributionEngineTest`, `ModelAndUtilTest`):
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+Run instrumentation tests on a connected device/emulator (requires Firebase Emulator when running `EmulatorEndToEndInstrumentedTest`):
+
+```bash
+./gradlew connectedDebugAndroidTest -PuseFirebaseEmulator=true
+```
 
 ---
 
@@ -38,98 +133,33 @@
 ```text
 InfoChain-SSS/
 ├── app/
-│   ├── layout.js          # Root layout + InfoChainProvider + AppShell
-│   ├── page.js            # Home route (/)
-│   ├── globals.css        # Full application stylesheet
-│   ├── explore/page.js    # Explore & search route (/explore)
-│   ├── ranking/page.js    # Leaderboard & contribution dashboard (/ranking)
-│   ├── updates/page.js    # Personalized SSS updates route (/updates)
-│   ├── profile/page.js    # Profile & preferences route (/profile)
-│   └── login/page.js      # Dedicated authentication route (/login)
-├── components/
-│   ├── AchievementPopup.jsx
-│   ├── AddInfoModal.jsx
-│   ├── AppShell.jsx
-│   ├── AuthScreen.jsx
-│   ├── Avatar.jsx
-│   ├── ContributionDashboard.jsx
-│   ├── DetailModal.jsx
-│   ├── EmptyState.jsx
-│   ├── ExploreView.jsx
-│   ├── HomeView.jsx
-│   ├── InfoCard.jsx
-│   ├── MediaCapture.jsx
-│   ├── ProfileView.jsx
-│   ├── RankingView.jsx
-│   ├── RightColumn.jsx
-│   ├── SkeletonFeed.jsx
-│   ├── Toast.jsx
-│   └── UpdatesView.jsx
-├── context/
-│   └── InfoChainContext.jsx
-├── lib/
-│   ├── firebase.js            # Centralized Firebase SDK initialization
-│   ├── constants.js           # Categories, points, levels, achievements, helpers
-│   └── contributionEngine.js  # Ledger reconciliation, rankings, stats
-├── services/
-│   ├── authService.js         # Firebase Auth operations
-│   ├── firestoreService.js    # Firestore CRUD & real-time listeners
-│   └── storageService.js      # Firebase Storage media & avatar uploads
-├── public/
-├── firestore.rules            # Firestore security rules
-├── storage.rules              # Firebase Storage security rules
-├── .env.example               # Environment variables template
-├── .env.local                 # Local Firebase credentials (gitignored)
-├── next.config.js
-├── jsconfig.json
-├── package.json
-├── server.ps1
-├── start-server.bat
+│   ├── build.gradle                     # App module config, BuildConfig flags, dependencies
+│   ├── google-services.json.example     # Firebase config template
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml      # Activities, permissions, FileProvider
+│       │   ├── java/com/infochain/sss/
+│       │   │   ├── InfoChainApp.java    # Application bootstrap (Firebase + AppStore)
+│       │   │   ├── data/
+│       │   │   │   ├── engine/          # ContributionEngine (points, levels, achievements)
+│       │   │   │   ├── model/           # InfoItem, ReplyItem, UserProfile, LedgerTransaction, ...
+│       │   │   │   └── repository/      # AppStore, AuthRepository, FirestoreRepository, StorageRepository
+│       │   │   ├── ui/
+│       │   │   │   ├── auth/            # AuthActivity, EmailVerificationActivity
+│       │   │   │   ├── main/            # MainActivity + Home, Explore, Ranking, Updates, Profile fragments
+│       │   │   │   ├── post/            # AddUpdateActivity (camera/audio/video capture)
+│       │   │   │   ├── detail/          # UpdateDetailActivity (replies, confirmations, media)
+│       │   │   │   └── common/          # InfoAdapter
+│       │   │   └── util/                # Constants, DateTimeUtils, ReportFormValidator, UiUtils
+│       │   └── res/                     # XML layouts, drawables, menus, colors, strings, themes
+│       ├── debug/                       # Debug App Check & network security config
+│       ├── release/                     # Release Play Integrity App Check
+│       ├── test/                        # JUnit 4 unit tests
+│       └── androidTest/                 # Android instrumentation tests
+├── gradle/                              # Gradle Wrapper files
+├── build.gradle                         # Top-level plugin declarations
+├── gradle.properties                    # AndroidX & JVM heap settings
+├── settings.gradle                      # Gradle repositories & module includes
+├── gradlew / gradlew.bat                # Gradle Wrapper scripts
 └── README.md
-```
-
----
-
-## Firebase Setup
-
-1. Create or open your project in the [Firebase Console](https://console.firebase.google.com/).
-2. Enable **Authentication** -> **Sign-in method** -> enable **Email/Password** and **Google**.
-   - Under **Authentication -> Settings -> Authorized domains**, ensure `localhost` (and your production domain) is listed.
-3. Enable **Firestore Database** and deploy the security rules from `firestore.rules`.
-4. Enable **Firebase Storage** and deploy the security rules from `storage.rules`.
-5. Copy `.env.example` to `.env.local` and set your Firebase Web App credentials:
-
-```env
-NEXT_PUBLIC_FIREBASE_API_KEY=...
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=...
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=...
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=...
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=...
-NEXT_PUBLIC_FIREBASE_APP_ID=...
-```
-
-> Never commit `.env.local` or private service account keys to version control.
-
----
-
-## How to Run
-
-### Option 1: Using the existing Windows launcher
-Double-click `start-server.bat` or run:
-```powershell
-.\server.ps1
-```
-
-### Option 2: Using npm directly
-```bash
-npm install
-npm run dev
-```
-
-Open `http://localhost:3000` in your browser.
-
-### Production Build
-```bash
-npm run build
-npm start
 ```
